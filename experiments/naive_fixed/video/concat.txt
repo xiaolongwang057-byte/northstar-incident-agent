@@ -1,0 +1,17 @@
+file '01.png'
+duration 4.5
+file '02.png'
+duration 4.5
+file '03.png'
+duration 4.5
+file '04.png'
+duration 4.5
+file '05.png'
+duration 4.5
+file '06.png'
+duration 4.5
+file '07.png'
+duration 4.5
+file '08.png'
+duration 4.5
+file '08.png'

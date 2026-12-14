@@ -1,0 +1,9 @@
+Investigate a snapshot output shortfall: 3722 requested, 2565 output, 1157 missing from output. Choose the next action from the current public evidence. Return exactly one JSON object, without markdown or prose. Allowed actions:
+{"action":"call_tool","tool":"inspect_snapshot_health","arguments":{}}
+{"action":"call_tool","tool":"compare_manifests","arguments":{}}
+{"action":"call_tool","tool":"inspect_skip_reasons","arguments":{}}
+{"action":"call_tool","tool":"compare_symbol_sets","arguments":{}}
+{"action":"submit_diagnosis","diagnosis":"<snake_case_cause>"}
+{"action":"request_stop"}
+{"action":"no_tool_needed"}
+Use independent evidence before submitting a diagnosis. Do not infer absence from incomplete or truncated evidence. Do not repeat a completed tool call. If evidence is insufficient, request_stop.

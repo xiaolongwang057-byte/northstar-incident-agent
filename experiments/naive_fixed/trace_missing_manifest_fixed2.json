@@ -1,0 +1,56 @@
+{
+ "format": "northstar.local-trace.v1",
+ "trace_id": "0339b8a7fbc247ea920d22a2d7db1f7e",
+ "root": {
+  "trace_id": "0339b8a7fbc247ea920d22a2d7db1f7e",
+  "span_id": "bcaee02bfedaec51",
+  "parent_span_id": null,
+  "sentry.op": "gen_ai.invoke_agent",
+  "name": "invoke_agent NorthStar Incident Agent",
+  "status": "ok",
+  "duration_ms": 5430.339,
+  "data": {
+   "gen_ai.operation.name": "invoke_agent",
+   "gen_ai.agent.name": "NorthStar Incident Agent",
+   "northstar.result": "insufficient_evidence",
+   "northstar.duration_ms": 5430
+  }
+ },
+ "spans": [
+  {
+   "trace_id": "0339b8a7fbc247ea920d22a2d7db1f7e",
+   "span_id": "8a9366813ed1759e",
+   "parent_span_id": "bcaee02bfedaec51",
+   "sentry.op": "gen_ai.chat",
+   "name": "chat qwen3:8b",
+   "status": "ok",
+   "duration_ms": 5428.215,
+   "data": {
+    "gen_ai.operation.name": "chat",
+    "gen_ai.provider.name": "openai",
+    "gen_ai.request.model": "qwen3:8b",
+    "gen_ai.usage.input_tokens": 307,
+    "gen_ai.usage.output_tokens": 17,
+    "gen_ai.usage.total_tokens": 324,
+    "northstar.token_source": "endpoint_usage",
+    "northstar.call_index": 1,
+    "northstar.duration_ms": 5428
+   }
+  },
+  {
+   "trace_id": "0339b8a7fbc247ea920d22a2d7db1f7e",
+   "span_id": "a636ac4b4836b179",
+   "parent_span_id": "bcaee02bfedaec51",
+   "sentry.op": "gen_ai.execute_tool",
+   "name": "execute_tool inspect_snapshot_health",
+   "status": "ok",
+   "duration_ms": 1.385,
+   "data": {
+    "gen_ai.operation.name": "execute_tool",
+    "gen_ai.tool.name": "inspect_snapshot_health",
+    "northstar.duration_ms": 1
+   }
+  }
+ ],
+ "telemetry_error": false
+}

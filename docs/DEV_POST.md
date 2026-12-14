@@ -1,0 +1,76 @@
+# I Traced My LLM Incident Agent with Sentry — the Fix Was Not a Bigger Model
+
+**How an evidence-driven runbook took a local 8B model from 0/3 to 3/3 correct diagnoses, and what Sentry Agent Tracing showed me along the way.**
+
+## The incident
+
+My pipeline requested 3,722 stock snapshots and produced 2,565. 1,157 symbols were missing. I wanted an agent that could investigate this the way a careful on-call engineer would: read-only tools, independent evidence, and **no guessing**. If the evidence is incomplete, the correct answer is "insufficient evidence", not a confident story.
+
+So I built a small incident agent:
+
+- **Four read-only tools**: `inspect_snapshot_health`, `inspect_skip_reasons`, `compare_manifests`, `compare_symbol_sets`
+- **An evidence ledger** that only accepts a diagnosis when the numbers reconcile (shortfall = overlap + universe delta + missing + no-data)
+- **Two legal diagnoses**: `overlap_collection`, `upstream_collection_gap`
+- **Sentry Agent Tracing** on every model call and tool call: `gen_ai.*` spans, token usage, durations, one trace per investigation
+
+Everything ran locally: **Ollama + qwen3:8b**, OpenAI-compatible endpoint, temperature 0. Sentry SDK pinned to 2.43.0.
+
+## First surprise: the tracing made failure visible
+
+The first real runs did not crash. That was the problem.
+
+The agent collected all four pieces of evidence in four turns — then kept calling the same tool again, and again, until the turn budget ran out. Without traces this looks like "the agent is thinking". With traces it is eight chat spans with identical inputs and 17-token outputs: a loop, not reasoning.
+
+On the final turn the model did attempt a diagnosis: `snapshot_universe_mismatch`. A reasonable-sounding name that **does not exist** in the allowed enum — which was never shown to the model in the prompt.
+
+## Second surprise: think:false does not do what you expect
+
+While moving to local inference I measured four request styles on the same prompt:
+
+| Request style | Output tokens | Wall time |
+|---|---|---|
+| `/v1`, no think field | 193 (reasoning billed) | 41.0s |
+| `/v1`, `think: false` | 158 (still reasoning) | 34.1s |
+| `/v1`, `reasoning_effort: "none"` | 21 | 4.5s |
+| native `/api/chat`, `think: false` | 21 | 4.5s |
+
+`think: false` on the OpenAI-compatible endpoint returned content but still burned reasoning tokens. `reasoning_effort: "none"` matched the native API with a one-line change. Nine times faster, and every millisecond is visible in the traces.
+
+## The A/B experiment
+
+I kept the naive agent untouched and patched prompts only at runtime, then ran three arms on the real incident:
+
+| Arm | Intervention | Result |
+|---|---|---|
+| naive | original prompt | **0/3** — budget exhausted, invented diagnosis name |
+| fixed1 | + legal diagnosis enum + anti-loop feedback | **0/3** — valid enum, **wrong direction** |
+| fixed2 | + deterministic evidence rule | **3/3** — `overlap_collection`, 6 turns |
+
+The middle arm is where it gets interesting. Giving the model the vocabulary was not enough: with `overlap=1136` and `collection_missing=0` staring at it, the 8B model still picked the opposite diagnosis. Only an explicit rule —
+
+> if overlap > 0 and collection_missing == 0 → `overlap_collection`; if collection_missing > 0 and overlap == 0 → `upstream_collection_gap`
+
+— closed the loop. The arithmetic was never ambiguous: 1157 = 1136 + 4 + 17 + 0. The model needed the runbook, not more intelligence.
+
+## The control that matters most
+
+A third fixture has a missing manifest — evidence is genuinely incomplete. Both arms stopped after one turn with **insufficient_evidence**. No hallucinated root cause. An incident agent that cannot say "I don't know" is worse than no agent.
+
+## What tracing bought me
+
+Every claim above is backed by a Sentry trace: token counts per call, durations, turn counts, tool outcomes. The final numbers, from `gen_ai` spans:
+
+- fixed2 diagnosed both diagnosable incidents (2/2); naive diagnosed none (0/2)
+- fixed2 used **~24% fewer input tokens** and **~15% less wall time** — fewer wasted turns, not more prompting
+- 186 contract tests stayed green throughout
+
+## Takeaways
+
+1. **Loops look like thinking until you trace them.** Token-identical repeated spans are the smell.
+2. **A diagnosis enum the model cannot see is a bug in your prompt, not in the model.**
+3. **Vocabulary ≠ judgment.** The runbook rule, derived from the evidence equation, was the actual fix.
+4. **Refusal is a feature.** Test it with an incomplete-evidence fixture or you do not have an incident agent.
+
+Code, fixtures, raw traces and reproduction scripts: [GitHub link — TBD]
+
+*Built for the Sentry Agent Tracing challenge. Local model: qwen3:8b via Ollama. No GPU cloud bills were harmed.*

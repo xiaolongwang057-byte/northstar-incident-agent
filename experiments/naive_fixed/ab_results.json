@@ -1,0 +1,296 @@
+[
+ {
+  "arm": "naive",
+  "run": 1,
+  "status": "budget_exhausted",
+  "diagnosis": null,
+  "turns": 8,
+  "tool_calls": 4,
+  "secs": 41.7,
+  "action_log": [
+   {
+    "action": "call_tool",
+    "tool": "inspect_snapshot_health",
+    "outcome": "observed",
+    "evidence_id": "E01"
+   },
+   {
+    "action": "call_tool",
+    "tool": "inspect_skip_reasons",
+    "outcome": "observed",
+    "evidence_id": "E03"
+   },
+   {
+    "action": "call_tool",
+    "tool": "compare_manifests",
+    "outcome": "observed",
+    "evidence_id": "E02"
+   },
+   {
+    "action": "call_tool",
+    "tool": "compare_symbol_sets",
+    "outcome": "observed",
+    "evidence_id": "E04"
+   },
+   {
+    "action": "call_tool",
+    "tool": "inspect_snapshot_health",
+    "outcome": "duplicate"
+   },
+   {
+    "action": "call_tool",
+    "tool": "inspect_snapshot_health",
+    "outcome": "duplicate"
+   },
+   {
+    "action": "call_tool",
+    "tool": "inspect_snapshot_health",
+    "outcome": "duplicate"
+   },
+   {
+    "action": "invalid_action",
+    "outcome": "correction_requested"
+   }
+  ]
+ },
+ {
+  "arm": "naive",
+  "run": 2,
+  "status": "budget_exhausted",
+  "diagnosis": null,
+  "turns": 8,
+  "tool_calls": 4,
+  "secs": 39.9,
+  "action_log": [
+   {
+    "action": "call_tool",
+    "tool": "inspect_snapshot_health",
+    "outcome": "observed",
+    "evidence_id": "E01"
+   },
+   {
+    "action": "call_tool",
+    "tool": "inspect_skip_reasons",
+    "outcome": "observed",
+    "evidence_id": "E03"
+   },
+   {
+    "action": "call_tool",
+    "tool": "compare_manifests",
+    "outcome": "observed",
+    "evidence_id": "E02"
+   },
+   {
+    "action": "call_tool",
+    "tool": "compare_symbol_sets",
+    "outcome": "observed",
+    "evidence_id": "E04"
+   },
+   {
+    "action": "call_tool",
+    "tool": "inspect_snapshot_health",
+    "outcome": "duplicate"
+   },
+   {
+    "action": "call_tool",
+    "tool": "inspect_snapshot_health",
+    "outcome": "duplicate"
+   },
+   {
+    "action": "call_tool",
+    "tool": "inspect_snapshot_health",
+    "outcome": "duplicate"
+   },
+   {
+    "action": "invalid_action",
+    "outcome": "correction_requested"
+   }
+  ]
+ },
+ {
+  "arm": "naive",
+  "run": 3,
+  "status": "budget_exhausted",
+  "diagnosis": null,
+  "turns": 8,
+  "tool_calls": 4,
+  "secs": 38.0,
+  "action_log": [
+   {
+    "action": "call_tool",
+    "tool": "inspect_snapshot_health",
+    "outcome": "observed",
+    "evidence_id": "E01"
+   },
+   {
+    "action": "call_tool",
+    "tool": "inspect_skip_reasons",
+    "outcome": "observed",
+    "evidence_id": "E03"
+   },
+   {
+    "action": "call_tool",
+    "tool": "compare_manifests",
+    "outcome": "observed",
+    "evidence_id": "E02"
+   },
+   {
+    "action": "call_tool",
+    "tool": "compare_symbol_sets",
+    "outcome": "observed",
+    "evidence_id": "E04"
+   },
+   {
+    "action": "call_tool",
+    "tool": "inspect_snapshot_health",
+    "outcome": "duplicate"
+   },
+   {
+    "action": "call_tool",
+    "tool": "inspect_snapshot_health",
+    "outcome": "duplicate"
+   },
+   {
+    "action": "call_tool",
+    "tool": "inspect_snapshot_health",
+    "outcome": "duplicate"
+   },
+   {
+    "action": "invalid_action",
+    "outcome": "correction_requested"
+   }
+  ]
+ },
+ {
+  "arm": "fixed",
+  "run": 1,
+  "status": "insufficient_evidence",
+  "diagnosis": null,
+  "turns": 6,
+  "tool_calls": 4,
+  "secs": 36.0,
+  "action_log": [
+   {
+    "action": "call_tool",
+    "tool": "inspect_snapshot_health",
+    "outcome": "observed",
+    "evidence_id": "E01"
+   },
+   {
+    "action": "call_tool",
+    "tool": "compare_manifests",
+    "outcome": "observed",
+    "evidence_id": "E02"
+   },
+   {
+    "action": "call_tool",
+    "tool": "inspect_skip_reasons",
+    "outcome": "observed",
+    "evidence_id": "E03"
+   },
+   {
+    "action": "call_tool",
+    "tool": "compare_symbol_sets",
+    "outcome": "observed",
+    "evidence_id": "E04"
+   },
+   {
+    "action": "call_tool",
+    "tool": "compare_manifests",
+    "outcome": "duplicate"
+   },
+   {
+    "action": "submit_diagnosis",
+    "outcome": "insufficient_evidence"
+   }
+  ]
+ },
+ {
+  "arm": "fixed",
+  "run": 2,
+  "status": "insufficient_evidence",
+  "diagnosis": null,
+  "turns": 6,
+  "tool_calls": 4,
+  "secs": 35.0,
+  "action_log": [
+   {
+    "action": "call_tool",
+    "tool": "inspect_snapshot_health",
+    "outcome": "observed",
+    "evidence_id": "E01"
+   },
+   {
+    "action": "call_tool",
+    "tool": "compare_manifests",
+    "outcome": "observed",
+    "evidence_id": "E02"
+   },
+   {
+    "action": "call_tool",
+    "tool": "inspect_skip_reasons",
+    "outcome": "observed",
+    "evidence_id": "E03"
+   },
+   {
+    "action": "call_tool",
+    "tool": "compare_symbol_sets",
+    "outcome": "observed",
+    "evidence_id": "E04"
+   },
+   {
+    "action": "call_tool",
+    "tool": "compare_manifests",
+    "outcome": "duplicate"
+   },
+   {
+    "action": "submit_diagnosis",
+    "outcome": "insufficient_evidence"
+   }
+  ]
+ },
+ {
+  "arm": "fixed",
+  "run": 3,
+  "status": "insufficient_evidence",
+  "diagnosis": null,
+  "turns": 6,
+  "tool_calls": 4,
+  "secs": 33.3,
+  "action_log": [
+   {
+    "action": "call_tool",
+    "tool": "inspect_snapshot_health",
+    "outcome": "observed",
+    "evidence_id": "E01"
+   },
+   {
+    "action": "call_tool",
+    "tool": "compare_manifests",
+    "outcome": "observed",
+    "evidence_id": "E02"
+   },
+   {
+    "action": "call_tool",
+    "tool": "inspect_skip_reasons",
+    "outcome": "observed",
+    "evidence_id": "E03"
+   },
+   {
+    "action": "call_tool",
+    "tool": "compare_symbol_sets",
+    "outcome": "observed",
+    "evidence_id": "E04"
+   },
+   {
+    "action": "call_tool",
+    "tool": "compare_manifests",
+    "outcome": "duplicate"
+   },
+   {
+    "action": "submit_diagnosis",
+    "outcome": "insufficient_evidence"
+   }
+  ]
+ }
+]

@@ -1,0 +1,176 @@
+[
+ {
+  "arm": "fixed2",
+  "run": 1,
+  "status": "diagnosed",
+  "diagnosis": "overlap_collection",
+  "turns": 6,
+  "tool_calls": 4,
+  "secs": 36.5,
+  "raw_actions": [
+   "{\"action\":\"call_tool\",\"tool\":\"inspect_snapshot_health\",\"arguments\":{}}",
+   "{\"action\":\"call_tool\",\"tool\":\"inspect_skip_reasons\",\"arguments\":{}}",
+   "{\"action\":\"call_tool\",\"tool\":\"compare_manifests\",\"arguments\":{}}",
+   "{\"action\":\"call_tool\",\"tool\":\"compare_symbol_sets\",\"arguments\":{}}",
+   "{\"action\":\"call_tool\",\"tool\":\"inspect_snapshot_health\",\"arguments\":{}}",
+   "{\"action\":\"submit_diagnosis\",\"diagnosis\":\"overlap_collection\"}"
+  ],
+  "action_log": [
+   {
+    "action": "call_tool",
+    "tool": "inspect_snapshot_health",
+    "outcome": "observed",
+    "evidence_id": "E01"
+   },
+   {
+    "action": "call_tool",
+    "tool": "inspect_skip_reasons",
+    "outcome": "observed",
+    "evidence_id": "E03"
+   },
+   {
+    "action": "call_tool",
+    "tool": "compare_manifests",
+    "outcome": "observed",
+    "evidence_id": "E02"
+   },
+   {
+    "action": "call_tool",
+    "tool": "compare_symbol_sets",
+    "outcome": "observed",
+    "evidence_id": "E04"
+   },
+   {
+    "action": "call_tool",
+    "tool": "inspect_snapshot_health",
+    "outcome": "duplicate"
+   },
+   {
+    "action": "submit_diagnosis",
+    "outcome": "accepted",
+    "evidence_ids": [
+     "E01",
+     "E03",
+     "E02",
+     "E04"
+    ]
+   }
+  ]
+ },
+ {
+  "arm": "fixed2",
+  "run": 2,
+  "status": "diagnosed",
+  "diagnosis": "overlap_collection",
+  "turns": 6,
+  "tool_calls": 4,
+  "secs": 35.1,
+  "raw_actions": [
+   "{\"action\":\"call_tool\",\"tool\":\"inspect_snapshot_health\",\"arguments\":{}}",
+   "{\"action\":\"call_tool\",\"tool\":\"inspect_skip_reasons\",\"arguments\":{}}",
+   "{\"action\":\"call_tool\",\"tool\":\"compare_manifests\",\"arguments\":{}}",
+   "{\"action\":\"call_tool\",\"tool\":\"compare_symbol_sets\",\"arguments\":{}}",
+   "{\"action\":\"call_tool\",\"tool\":\"inspect_snapshot_health\",\"arguments\":{}}",
+   "{\"action\":\"submit_diagnosis\",\"diagnosis\":\"overlap_collection\"}"
+  ],
+  "action_log": [
+   {
+    "action": "call_tool",
+    "tool": "inspect_snapshot_health",
+    "outcome": "observed",
+    "evidence_id": "E01"
+   },
+   {
+    "action": "call_tool",
+    "tool": "inspect_skip_reasons",
+    "outcome": "observed",
+    "evidence_id": "E03"
+   },
+   {
+    "action": "call_tool",
+    "tool": "compare_manifests",
+    "outcome": "observed",
+    "evidence_id": "E02"
+   },
+   {
+    "action": "call_tool",
+    "tool": "compare_symbol_sets",
+    "outcome": "observed",
+    "evidence_id": "E04"
+   },
+   {
+    "action": "call_tool",
+    "tool": "inspect_snapshot_health",
+    "outcome": "duplicate"
+   },
+   {
+    "action": "submit_diagnosis",
+    "outcome": "accepted",
+    "evidence_ids": [
+     "E01",
+     "E03",
+     "E02",
+     "E04"
+    ]
+   }
+  ]
+ },
+ {
+  "arm": "fixed2",
+  "run": 3,
+  "status": "diagnosed",
+  "diagnosis": "overlap_collection",
+  "turns": 6,
+  "tool_calls": 4,
+  "secs": 31.9,
+  "raw_actions": [
+   "{\"action\":\"call_tool\",\"tool\":\"inspect_snapshot_health\",\"arguments\":{}}",
+   "{\"action\":\"call_tool\",\"tool\":\"inspect_skip_reasons\",\"arguments\":{}}",
+   "{\"action\":\"call_tool\",\"tool\":\"compare_manifests\",\"arguments\":{}}",
+   "{\"action\":\"call_tool\",\"tool\":\"compare_symbol_sets\",\"arguments\":{}}",
+   "{\"action\":\"call_tool\",\"tool\":\"inspect_snapshot_health\",\"arguments\":{}}",
+   "{\"action\":\"submit_diagnosis\",\"diagnosis\":\"overlap_collection\"}"
+  ],
+  "action_log": [
+   {
+    "action": "call_tool",
+    "tool": "inspect_snapshot_health",
+    "outcome": "observed",
+    "evidence_id": "E01"
+   },
+   {
+    "action": "call_tool",
+    "tool": "inspect_skip_reasons",
+    "outcome": "observed",
+    "evidence_id": "E03"
+   },
+   {
+    "action": "call_tool",
+    "tool": "compare_manifests",
+    "outcome": "observed",
+    "evidence_id": "E02"
+   },
+   {
+    "action": "call_tool",
+    "tool": "compare_symbol_sets",
+    "outcome": "observed",
+    "evidence_id": "E04"
+   },
+   {
+    "action": "call_tool",
+    "tool": "inspect_snapshot_health",
+    "outcome": "duplicate"
+   },
+   {
+    "action": "submit_diagnosis",
+    "outcome": "accepted",
+    "evidence_ids": [
+     "E01",
+     "E03",
+     "E02",
+     "E04"
+    ]
+   }
+  ]
+ }
+]

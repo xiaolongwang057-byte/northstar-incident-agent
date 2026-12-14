@@ -1,0 +1,239 @@
+{
+ "format": "northstar.local-trace.v1",
+ "trace_id": "f582f7063e6d43669c9b35bae5c4e2a3",
+ "root": {
+  "trace_id": "f582f7063e6d43669c9b35bae5c4e2a3",
+  "span_id": "b3cc931be73209d9",
+  "parent_span_id": null,
+  "sentry.op": "gen_ai.invoke_agent",
+  "name": "invoke_agent NorthStar Incident Agent",
+  "status": "deadline_exceeded",
+  "duration_ms": 43642.268,
+  "data": {
+   "gen_ai.operation.name": "invoke_agent",
+   "gen_ai.agent.name": "NorthStar Incident Agent",
+   "northstar.result": "budget_exhausted",
+   "northstar.error_code": "deadline_exceeded",
+   "northstar.duration_ms": 43642
+  }
+ },
+ "spans": [
+  {
+   "trace_id": "f582f7063e6d43669c9b35bae5c4e2a3",
+   "span_id": "b1a1ddf103a8226e",
+   "parent_span_id": "b3cc931be73209d9",
+   "sentry.op": "gen_ai.chat",
+   "name": "chat qwen3:8b",
+   "status": "ok",
+   "duration_ms": 4572.985,
+   "data": {
+    "gen_ai.operation.name": "chat",
+    "gen_ai.provider.name": "openai",
+    "gen_ai.request.model": "qwen3:8b",
+    "gen_ai.usage.input_tokens": 236,
+    "gen_ai.usage.output_tokens": 17,
+    "gen_ai.usage.total_tokens": 253,
+    "northstar.token_source": "endpoint_usage",
+    "northstar.call_index": 1,
+    "northstar.duration_ms": 4572
+   }
+  },
+  {
+   "trace_id": "f582f7063e6d43669c9b35bae5c4e2a3",
+   "span_id": "9255ba24ffc6ad84",
+   "parent_span_id": "b3cc931be73209d9",
+   "sentry.op": "gen_ai.execute_tool",
+   "name": "execute_tool inspect_snapshot_health",
+   "status": "ok",
+   "duration_ms": 10.806,
+   "data": {
+    "gen_ai.operation.name": "execute_tool",
+    "gen_ai.tool.name": "inspect_snapshot_health",
+    "northstar.duration_ms": 10
+   }
+  },
+  {
+   "trace_id": "f582f7063e6d43669c9b35bae5c4e2a3",
+   "span_id": "b6df164a5864585d",
+   "parent_span_id": "b3cc931be73209d9",
+   "sentry.op": "gen_ai.chat",
+   "name": "chat qwen3:8b",
+   "status": "ok",
+   "duration_ms": 6447.341,
+   "data": {
+    "gen_ai.operation.name": "chat",
+    "gen_ai.provider.name": "openai",
+    "gen_ai.request.model": "qwen3:8b",
+    "gen_ai.usage.input_tokens": 379,
+    "gen_ai.usage.output_tokens": 18,
+    "gen_ai.usage.total_tokens": 397,
+    "northstar.token_source": "endpoint_usage",
+    "northstar.call_index": 2,
+    "northstar.duration_ms": 6447
+   }
+  },
+  {
+   "trace_id": "f582f7063e6d43669c9b35bae5c4e2a3",
+   "span_id": "a22d05e6c4375879",
+   "parent_span_id": "b3cc931be73209d9",
+   "sentry.op": "gen_ai.execute_tool",
+   "name": "execute_tool inspect_skip_reasons",
+   "status": "ok",
+   "duration_ms": 18.363,
+   "data": {
+    "gen_ai.operation.name": "execute_tool",
+    "gen_ai.tool.name": "inspect_skip_reasons",
+    "northstar.duration_ms": 18
+   }
+  },
+  {
+   "trace_id": "f582f7063e6d43669c9b35bae5c4e2a3",
+   "span_id": "a667abfeb0885ac5",
+   "parent_span_id": "b3cc931be73209d9",
+   "sentry.op": "gen_ai.chat",
+   "name": "chat qwen3:8b",
+   "status": "ok",
+   "duration_ms": 6279.388,
+   "data": {
+    "gen_ai.operation.name": "chat",
+    "gen_ai.provider.name": "openai",
+    "gen_ai.request.model": "qwen3:8b",
+    "gen_ai.usage.input_tokens": 504,
+    "gen_ai.usage.output_tokens": 17,
+    "gen_ai.usage.total_tokens": 521,
+    "northstar.token_source": "endpoint_usage",
+    "northstar.call_index": 3,
+    "northstar.duration_ms": 6279
+   }
+  },
+  {
+   "trace_id": "f582f7063e6d43669c9b35bae5c4e2a3",
+   "span_id": "a6d11590842a4637",
+   "parent_span_id": "b3cc931be73209d9",
+   "sentry.op": "gen_ai.execute_tool",
+   "name": "execute_tool compare_manifests",
+   "status": "ok",
+   "duration_ms": 11.122,
+   "data": {
+    "gen_ai.operation.name": "execute_tool",
+    "gen_ai.tool.name": "compare_manifests",
+    "northstar.duration_ms": 11
+   }
+  },
+  {
+   "trace_id": "f582f7063e6d43669c9b35bae5c4e2a3",
+   "span_id": "b491fb2f6f70b722",
+   "parent_span_id": "b3cc931be73209d9",
+   "sentry.op": "gen_ai.chat",
+   "name": "chat qwen3:8b",
+   "status": "ok",
+   "duration_ms": 6384.951,
+   "data": {
+    "gen_ai.operation.name": "chat",
+    "gen_ai.provider.name": "openai",
+    "gen_ai.request.model": "qwen3:8b",
+    "gen_ai.usage.input_tokens": 646,
+    "gen_ai.usage.output_tokens": 17,
+    "gen_ai.usage.total_tokens": 663,
+    "northstar.token_source": "endpoint_usage",
+    "northstar.call_index": 4,
+    "northstar.duration_ms": 6384
+   }
+  },
+  {
+   "trace_id": "f582f7063e6d43669c9b35bae5c4e2a3",
+   "span_id": "8c37d565c44f50b4",
+   "parent_span_id": "b3cc931be73209d9",
+   "sentry.op": "gen_ai.execute_tool",
+   "name": "execute_tool compare_symbol_sets",
+   "status": "ok",
+   "duration_ms": 11.924,
+   "data": {
+    "gen_ai.operation.name": "execute_tool",
+    "gen_ai.tool.name": "compare_symbol_sets",
+    "northstar.duration_ms": 11
+   }
+  },
+  {
+   "trace_id": "f582f7063e6d43669c9b35bae5c4e2a3",
+   "span_id": "82689eeda9fe0100",
+   "parent_span_id": "b3cc931be73209d9",
+   "sentry.op": "gen_ai.chat",
+   "name": "chat qwen3:8b",
+   "status": "ok",
+   "duration_ms": 6738.278,
+   "data": {
+    "gen_ai.operation.name": "chat",
+    "gen_ai.provider.name": "openai",
+    "gen_ai.request.model": "qwen3:8b",
+    "gen_ai.usage.input_tokens": 855,
+    "gen_ai.usage.output_tokens": 18,
+    "gen_ai.usage.total_tokens": 873,
+    "northstar.token_source": "endpoint_usage",
+    "northstar.call_index": 5,
+    "northstar.duration_ms": 6738
+   }
+  },
+  {
+   "trace_id": "f582f7063e6d43669c9b35bae5c4e2a3",
+   "span_id": "a79408782a68e9db",
+   "parent_span_id": "b3cc931be73209d9",
+   "sentry.op": "gen_ai.chat",
+   "name": "chat qwen3:8b",
+   "status": "ok",
+   "duration_ms": 4517.935,
+   "data": {
+    "gen_ai.operation.name": "chat",
+    "gen_ai.provider.name": "openai",
+    "gen_ai.request.model": "qwen3:8b",
+    "gen_ai.usage.input_tokens": 855,
+    "gen_ai.usage.output_tokens": 17,
+    "gen_ai.usage.total_tokens": 872,
+    "northstar.token_source": "endpoint_usage",
+    "northstar.call_index": 6,
+    "northstar.duration_ms": 4517
+   }
+  },
+  {
+   "trace_id": "f582f7063e6d43669c9b35bae5c4e2a3",
+   "span_id": "b4cf98a258c5589e",
+   "parent_span_id": "b3cc931be73209d9",
+   "sentry.op": "gen_ai.chat",
+   "name": "chat qwen3:8b",
+   "status": "ok",
+   "duration_ms": 4373.285,
+   "data": {
+    "gen_ai.operation.name": "chat",
+    "gen_ai.provider.name": "openai",
+    "gen_ai.request.model": "qwen3:8b",
+    "gen_ai.usage.input_tokens": 855,
+    "gen_ai.usage.output_tokens": 17,
+    "gen_ai.usage.total_tokens": 872,
+    "northstar.token_source": "endpoint_usage",
+    "northstar.call_index": 7,
+    "northstar.duration_ms": 4373
+   }
+  },
+  {
+   "trace_id": "f582f7063e6d43669c9b35bae5c4e2a3",
+   "span_id": "b6d92ecbe88659c3",
+   "parent_span_id": "b3cc931be73209d9",
+   "sentry.op": "gen_ai.chat",
+   "name": "chat qwen3:8b",
+   "status": "ok",
+   "duration_ms": 4270.8,
+   "data": {
+    "gen_ai.operation.name": "chat",
+    "gen_ai.provider.name": "openai",
+    "gen_ai.request.model": "qwen3:8b",
+    "gen_ai.usage.input_tokens": 855,
+    "gen_ai.usage.output_tokens": 17,
+    "gen_ai.usage.total_tokens": 872,
+    "northstar.token_source": "endpoint_usage",
+    "northstar.call_index": 8,
+    "northstar.duration_ms": 4270
+   }
+  }
+ ],
+ "telemetry_error": false
+}

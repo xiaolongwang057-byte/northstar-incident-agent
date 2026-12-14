@@ -1,0 +1,80 @@
+[
+ {
+  "fixture": "real_overlap",
+  "arm": "naive",
+  "status": "budget_exhausted",
+  "diagnosis": null,
+  "turns": 8,
+  "tool_calls": 4,
+  "secs": 37.5,
+  "input_tokens": 5200,
+  "output_tokens": 137,
+  "trace_id": "db94279e11e046b2a3a6dbb6eb36aeec",
+  "telemetry_error": false
+ },
+ {
+  "fixture": "real_overlap",
+  "arm": "fixed2",
+  "status": "diagnosed",
+  "diagnosis": "overlap_collection",
+  "turns": 6,
+  "tool_calls": 4,
+  "secs": 32.1,
+  "input_tokens": 3937,
+  "output_tokens": 100,
+  "trace_id": "f3a59edba2a94fc59829063828aa4872",
+  "telemetry_error": false
+ },
+ {
+  "fixture": "upstream_gap",
+  "arm": "naive",
+  "status": "budget_exhausted",
+  "diagnosis": null,
+  "turns": 8,
+  "tool_calls": 4,
+  "secs": 43.7,
+  "input_tokens": 5185,
+  "output_tokens": 138,
+  "trace_id": "f582f7063e6d43669c9b35bae5c4e2a3",
+  "telemetry_error": false
+ },
+ {
+  "fixture": "upstream_gap",
+  "arm": "fixed2",
+  "status": "diagnosed",
+  "diagnosis": "upstream_collection_gap",
+  "turns": 6,
+  "tool_calls": 4,
+  "secs": 34.7,
+  "input_tokens": 3928,
+  "output_tokens": 102,
+  "trace_id": "c5e41f01874045169102e27cf4acf23f",
+  "telemetry_error": false
+ },
+ {
+  "fixture": "missing_manifest",
+  "arm": "naive",
+  "status": "insufficient_evidence",
+  "diagnosis": null,
+  "turns": 1,
+  "tool_calls": 1,
+  "secs": 4.4,
+  "input_tokens": 236,
+  "output_tokens": 17,
+  "trace_id": "f487e1cbd95642f08200afe508298af5",
+  "telemetry_error": false
+ },
+ {
+  "fixture": "missing_manifest",
+  "arm": "fixed2",
+  "status": "insufficient_evidence",
+  "diagnosis": null,
+  "turns": 1,
+  "tool_calls": 1,
+  "secs": 5.5,
+  "input_tokens": 307,
+  "output_tokens": 17,
+  "trace_id": "0339b8a7fbc247ea920d22a2d7db1f7e",
+  "telemetry_error": false
+ }
+]
