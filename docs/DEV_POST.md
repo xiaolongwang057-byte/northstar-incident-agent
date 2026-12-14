@@ -81,6 +81,23 @@ Every claim above is backed by a Sentry trace: token counts per call, durations,
 
 **`think: false` is not free on the OpenAI-compatible route.** On Ollama `/v1` the flag was accepted but reasoning tokens were still generated and billed: 158 completion tokens with `think: false` vs 21 with `reasoning_effort: "none"` on the same prompt, same model. Check the usage numbers, not the parameter list.
 
+## Postscript: 60 repeats, a noise band, and one anomaly worth naming
+
+Skeptics of small samples are right, so after publication I ran **10 repeats per arm per fixture** (60 traced investigations, same local qwen3:8b):
+
+- **naive: 10/30** — every pass is a correct refusal on the incomplete-evidence fixture; **0/20 on diagnosable incidents**. **runbook: 30/30**, including 10/10 on the second incident type.
+- The naive failure is **deterministic, not bad luck**: its input token count is *identical to the token* on every run (5,200 on real_overlap, 5,185 on upstream_gap). A loop that burns the exact same tokens ten times is structural, not noise.
+- The anomaly I did not expect: on upstream_gap, **half of the runbook runs finished in 5 turns instead of 6** — the anti-loop feedback eliminated the duplicate call entirely, and their input tokens dropped accordingly (2,975–3,928 vs a flat 3,937 on real_overlap). The intervention did not just fix the verdict; on some runs it removed the wasted turn altogether.
+- The only slow outliers are the first runs after an idle window: Ollama unloads the model after 5 minutes, so cold starts add ~15s. That is an ops detail, not an agent behavior.
+
+**Every run is public**: [the eval page](https://raw.githack.com/xiaolongwang057-byte/northstar-incident-agent/main/docs/eval/index.html) lists all 60 runs with per-fixture medians and ranges, and each row links to its real Sentry trace. ([mirror](https://htmlpreview.github.io/?https://github.com/xiaolongwang057-byte/northstar-incident-agent/blob/main/docs/eval/index.html))
+
+![Sentry AI Agents Overview for the experiment window: agent runs, duration, tokens and tool calls, all qwen3:8b](https://raw.githubusercontent.com/xiaolongwang057-byte/northstar-incident-agent/main/docs/assets/dashboard_overview.png)
+*The experiment from Sentry's AI Agents dashboard. Window deliberately narrowed to the local-model runs: the four earlier OpenRouter traces (pre-migration, sanitized to `custom-model` by my own telemetry whitelist) are outside this window, not hidden — they are in the repo's raw traces.*
+
+![Trace list: naive runs at 8 calls / 5.3K tokens, runbook runs at 6 calls / 4K tokens](https://raw.githubusercontent.com/xiaolongwang057-byte/northstar-incident-agent/main/docs/assets/dashboard_traces.png)
+*Same window, trace list: naive at 8 LLM calls / 5.3K tokens, runbook at 6 / 4K — the difference is structural, visible without opening a single trace.*
+
 ## Takeaways
 
 1. **Loops look like thinking until you trace them.** Token-identical repeated spans are the smell.
