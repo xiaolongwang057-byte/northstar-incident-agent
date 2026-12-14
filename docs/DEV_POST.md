@@ -71,6 +71,6 @@ Every claim above is backed by a Sentry trace: token counts per call, durations,
 3. **Vocabulary ≠ judgment.** The runbook rule, derived from the evidence equation, was the actual fix.
 4. **Refusal is a feature.** Test it with an incomplete-evidence fixture or you do not have an incident agent.
 
-Code, fixtures, raw traces and reproduction scripts: [GitHub link — TBD]
+Code, fixtures, raw traces and reproduction scripts: https://github.com/xiaolongwang057-byte/northstar-incident-agent
 
 *Built for the Sentry Agent Tracing challenge. Local model: qwen3:8b via Ollama. No GPU cloud bills were harmed.*
