@@ -60,9 +60,15 @@ A third fixture has a missing manifest — evidence is genuinely incomplete. Bot
 
 Every claim above is backed by a Sentry trace: token counts per call, durations, turn counts, tool outcomes. The final numbers, from `gen_ai` spans:
 
-- fixed2 diagnosed both diagnosable incidents (2/2); naive diagnosed none (0/2)
+- fixed2 diagnosed both diagnosable incidents (2/2); naive diagnosed none (0/2) — overall 3/3 for fixed2 and 1/3 for naive, counting one correct refusal on the incomplete-evidence fixture for each arm
 - fixed2 used **~24% fewer input tokens** and **~15% less wall time** — fewer wasted turns, not more prompting
 - 186 contract tests stayed green throughout
+
+## Bonus lessons from the raw traces
+
+**An invented diagnosis name is still an invented diagnosis.** In the naive arm's final turn the model submitted `snapshot_universe_mismatch` — a plausible-sounding label outside the allowed enum. Without an explicit output contract, a small model will happily manufacture a cause that sounds right. The trace made this visible; the aggregate status alone would have hidden it.
+
+**`think: false` is not free on the OpenAI-compatible route.** On Ollama `/v1` the flag was accepted but reasoning tokens were still generated and billed: 158 completion tokens with `think: false` vs 21 with `reasoning_effort: "none"` on the same prompt, same model. Check the usage numbers, not the parameter list.
 
 ## Takeaways
 
