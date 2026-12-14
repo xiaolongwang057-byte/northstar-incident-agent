@@ -155,7 +155,7 @@ docs/                  DEV article draft (EN), Sentry screenshots, challenge doc
 
 - DEV post draft with real Sentry screenshots: `docs/DEV_POST.md`
 - 50s demo video (real Sentry waterfalls): https://youtu.be/tntBFe6MiL8
-- Built for the **Sentry Agent Tracing challenge**.
+- Built for the **Sentry Agent Tracing challenge** — DEV post: https://dev.to/xiaolong_208ee1253b5cbd6d_51/i-traced-my-llm-incident-agent-with-sentry-the-fix-was-not-a-bigger-model-5cfe
 
 ## Compliance
 
