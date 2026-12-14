@@ -2,7 +2,7 @@
 
 Setup: local Ollama qwen3:8b (OpenAI-compatible /v1 via reverse SSH tunnel),
 temperature 0, max_tokens 800, reasoning_effort=none, Sentry SDK 2.43.0,
-real Sentry traces for every run, 186 contract tests green.
+real Sentry traces for every run, 187 contract tests green.
 Each cell: one traced run, 2026-12-14. Statistical arms (3 repeats) in REPORT.md.
 
 ## Headline
@@ -52,3 +52,5 @@ feedback. Naive behavior and all anti-leakage tests are unchanged
 Real demo verification on qwen3:8b:
 - default (naive): budget_exhausted, 8 turns, trace 448f7afd94a743db8189b1b57dfcca58
 - AGENT_RUNBOOK=1: diagnosed overlap_collection, 6 turns, trace 172efc77a58c44f5b5c66b4cae58be7c
+
+Overall verdict across all three fixtures: fixed2 3/3 (two diagnoses + one correct refusal), naive 1/3 (only the correct refusal).
