@@ -70,7 +70,7 @@ Every claim above is backed by a Sentry trace: token counts per call, durations,
 
 - fixed2 diagnosed both diagnosable incidents (2/2); naive diagnosed none (0/2) — overall 3/3 for fixed2 and 1/3 for naive, counting one correct refusal on the incomplete-evidence fixture for each arm
 - fixed2 used **~24% fewer input tokens** and **~15% less wall time** — fewer wasted turns, not more prompting
-- 186 contract tests stayed green throughout
+- 187 contract tests stayed green throughout
 
 ![Token usage on a single gen_ai.chat span: 236 in + 17 out — Sentry span detail](https://raw.githubusercontent.com/xiaolongwang057-byte/northstar-incident-agent/main/docs/assets/sentry_token_usage.png)
 *Per-span token accounting on Sentry: 236 in + 17 out. This is where the cost numbers come from.*
