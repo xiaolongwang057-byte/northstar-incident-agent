@@ -2,6 +2,8 @@
 
 **How an evidence-driven runbook took a local 8B model from 0/3 to 3/3 correct diagnoses, and what Sentry Agent Tracing showed me along the way.**
 
+**Video walkthrough (50s): https://youtu.be/tntBFe6MiL8**
+
 ## The incident
 
 My pipeline requested 3,722 stock snapshots and produced 2,565. 1,157 symbols were missing. I wanted an agent that could investigate this the way a careful on-call engineer would: read-only tools, independent evidence, and **no guessing**. If the evidence is incomplete, the correct answer is "insufficient evidence", not a confident story.
