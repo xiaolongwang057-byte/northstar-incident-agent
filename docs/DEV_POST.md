@@ -23,6 +23,9 @@ The agent collected all four pieces of evidence in four turns — then kept call
 
 On the final turn the model did attempt a diagnosis: `snapshot_universe_mismatch`. A reasonable-sounding name that **does not exist** in the allowed enum — which was never shown to the model in the prompt.
 
+![Naive arm trace: eight chat spans, four evidence tools, then a loop — Sentry waterfall](https://raw.githubusercontent.com/xiaolongwang057-byte/northstar-incident-agent/main/docs/assets/sentry_naive_waterfall.png)
+*The naive arm on Sentry: 13 spans, 37.39s. Four tools collected, then repeated chat spans with identical inputs.*
+
 ## Second surprise: think:false does not do what you expect
 
 While moving to local inference I measured four request styles on the same prompt:
@@ -52,7 +55,7 @@ The middle arm is where it gets interesting. Giving the model the vocabulary was
 
 — closed the loop. The arithmetic was never ambiguous: 1157 = 1136 + 4 + 17 + 0. The model needed the runbook, not more intelligence.
 
-![Explore -> Traces overview: every investigation run, chat and tool spans with durations — Sentry](assets/sentry_traces_list.png)
+![Explore -> Traces overview: every investigation run, chat and tool spans with durations — Sentry](https://raw.githubusercontent.com/xiaolongwang057-byte/northstar-incident-agent/main/docs/assets/sentry_traces_list.png)
 *Explore -> Traces: the whole experiment in one view — every chat and execute_tool span, per-run durations.*
 
 ## The control that matters most
@@ -67,6 +70,9 @@ Every claim above is backed by a Sentry trace: token counts per call, durations,
 - fixed2 used **~24% fewer input tokens** and **~15% less wall time** — fewer wasted turns, not more prompting
 - 186 contract tests stayed green throughout
 
+![Token usage on a single gen_ai.chat span: 236 in + 17 out — Sentry span detail](https://raw.githubusercontent.com/xiaolongwang057-byte/northstar-incident-agent/main/docs/assets/sentry_token_usage.png)
+*Per-span token accounting on Sentry: 236 in + 17 out. This is where the cost numbers come from.*
+
 ## Bonus lessons from the raw traces
 
 **An invented diagnosis name is still an invented diagnosis.** In the naive arm's final turn the model submitted `snapshot_universe_mismatch` — a plausible-sounding label outside the allowed enum. Without an explicit output contract, a small model will happily manufacture a cause that sounds right. The trace made this visible; the aggregate status alone would have hidden it.
@@ -80,7 +86,7 @@ Every claim above is backed by a Sentry trace: token counts per call, durations,
 3. **Vocabulary ≠ judgment.** The runbook rule, derived from the evidence equation, was the actual fix.
 4. **Refusal is a feature.** Test it with an incomplete-evidence fixture or you do not have an incident agent.
 
-![fixed2 full trace: four tools, six turns, diagnosed — Sentry waterfall](assets/sentry_fixed2_waterfall.png)
+![fixed2 full trace: four tools, six turns, diagnosed — Sentry waterfall](https://raw.githubusercontent.com/xiaolongwang057-byte/northstar-incident-agent/main/docs/assets/sentry_fixed2_waterfall.png)
 *fixed2 end to end: 11 spans, 32.08s, complete evidence chain, diagnosis submitted.*
 
 Code, fixtures, raw traces and reproduction scripts: https://github.com/xiaolongwang057-byte/northstar-incident-agent
