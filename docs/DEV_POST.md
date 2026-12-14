@@ -52,6 +52,8 @@ The middle arm is where it gets interesting. Giving the model the vocabulary was
 
 — closed the loop. The arithmetic was never ambiguous: 1157 = 1136 + 4 + 17 + 0. The model needed the runbook, not more intelligence.
 
+<!-- OPTIONAL IMAGE: Explore -> Traces list overview (sentry_traces_list.png) goes here if captured -->
+
 ## The control that matters most
 
 A third fixture has a missing manifest — evidence is genuinely incomplete. Both arms stopped after one turn with **insufficient_evidence**. No hallucinated root cause. An incident agent that cannot say "I don't know" is worse than no agent.
@@ -76,6 +78,9 @@ Every claim above is backed by a Sentry trace: token counts per call, durations,
 2. **A diagnosis enum the model cannot see is a bug in your prompt, not in the model.**
 3. **Vocabulary ≠ judgment.** The runbook rule, derived from the evidence equation, was the actual fix.
 4. **Refusal is a feature.** Test it with an incomplete-evidence fixture or you do not have an incident agent.
+
+![fixed2 full trace: four tools, six turns, diagnosed — Sentry waterfall](assets/sentry_fixed2_waterfall.png)
+*fixed2 end to end: 11 spans, 32.08s, complete evidence chain, diagnosis submitted.*
 
 Code, fixtures, raw traces and reproduction scripts: https://github.com/xiaolongwang057-byte/northstar-incident-agent
 
