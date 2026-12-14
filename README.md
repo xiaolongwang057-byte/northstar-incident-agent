@@ -1,5 +1,9 @@
 # NorthStar Incident Agent
 
+![Tests](https://img.shields.io/badge/tests-187%20passed-brightgreen)
+![Model](https://img.shields.io/badge/model-qwen3%3A8b%20local-blue)
+![Tracing](https://img.shields.io/badge/tracing-Sentry%20Agent%20Tracing-362d59)
+
 An evidence-driven incident investigation agent with first-class **Sentry Agent Tracing**.
 Read-only tools, an evidence ledger, and a hard rule: when evidence is incomplete,
 the answer is `insufficient_evidence` — never a confident story.
@@ -40,10 +44,13 @@ input tokens** and **~15% less wall time** than naive — fewer wasted turns, no
 more prompting. Full data: `experiments/naive_fixed/METRICS.md`, failure anatomy in
 `experiments/naive_fixed/REPORT.md`, raw traces and action logs alongside.
 
+Overall verdict across all three fixtures: **runbook 3/3** (two diagnoses + one
+correct refusal), **naive 1/3** (only the correct refusal).
+
 Example traces (Sentry, project `northstar-incident-agent`):
 
-- naive loop, 8 identical chat spans: `db94279e11e046b2a3a6dbb6eb36aeec`
-- runbook complete investigation: `f3a59edba2a94fc59829063828aa4872`
+- naive loop — 13 spans / 37.39s, 8 identical chat spans: `db94279e11e046b2a3a6dbb6eb36aeec`
+- runbook complete investigation — 11 spans / 32.08s: `f3a59edba2a94fc59829063828aa4872`
 
 ## Quickstart
 
@@ -74,6 +81,10 @@ python -m pytest tests -q
 ```
 
 ### Run against a real local model (Ollama qwen3:8b)
+
+```bash
+ollama pull qwen3:8b   # one-time download, ~5.2 GB
+```
 
 With Ollama serving `qwen3:8b` at `http://localhost:11434`:
 
