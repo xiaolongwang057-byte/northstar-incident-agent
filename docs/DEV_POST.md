@@ -52,7 +52,8 @@ The middle arm is where it gets interesting. Giving the model the vocabulary was
 
 — closed the loop. The arithmetic was never ambiguous: 1157 = 1136 + 4 + 17 + 0. The model needed the runbook, not more intelligence.
 
-<!-- OPTIONAL IMAGE: Explore -> Traces list overview (sentry_traces_list.png) goes here if captured -->
+![Explore -> Traces overview: every investigation run, chat and tool spans with durations — Sentry](assets/sentry_traces_list.png)
+*Explore -> Traces: the whole experiment in one view — every chat and execute_tool span, per-run durations.*
 
 ## The control that matters most
 
