@@ -454,7 +454,7 @@ class IncidentToolsTests(unittest.TestCase):
             name = os.fspath(path)
             if isinstance(name, str) and name.endswith(".json"):
                 opened.append(name)
-                if name not in {
+                if os.path.basename(name) not in {
                     "incident.json",
                     "symbols.json",
                     "collection_manifest.json",
@@ -489,7 +489,12 @@ class IncidentToolsTests(unittest.TestCase):
             )
 
         self.assertTrue(result["recovery_verified"])
-        self.assertIn("recovery_observation.json", opened)
+        self.assertTrue(
+            any(
+                os.path.basename(name) == "recovery_observation.json"
+                for name in opened
+            )
+        )
         self.assertFalse(any("sealed" in name for name in opened))
 
     def test_sealed_canary_cannot_change_tool_outputs(self):
