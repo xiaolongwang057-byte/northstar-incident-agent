@@ -71,7 +71,7 @@ button:hover { border-color:var(--accent); }
 </table></div>
 
 <h2>Method</h2>
-<p class="note">naive arm: original prompt, original duplicate feedback, untouched. runbook arm: diagnosis enum + deterministic evidence rule + anti-loop feedback. Same fixtures, same temperature, same machine. real_overlap and upstream_gap are diagnosed only when both status and diagnosis match the sealed evidence; missing_manifest passes only when the agent refuses with insufficient_evidence. The 14B control runs the naive arm only, since that is the arm the article's claim is about. Raw data: experiments/naive_fixed/repeat_runs.jsonl (8B) and experiments/naive_fixed/scale_runs.jsonl (14B) in the repo.</p>
+<p class="note">naive arm: original prompt, original duplicate feedback, untouched. runbook arm: diagnosis enum + deterministic evidence rule + anti-loop feedback. Same fixtures, same temperature, same machine. real_overlap and upstream_gap are diagnosed only when both status and diagnosis match the sealed evidence; missing_manifest passes only when the agent refuses with insufficient_evidence. The 14B control runs the naive arm only, since that is the arm the article's claim is about. Raw data: experiments/naive_fixed/repeat_runs.jsonl (8B) and experiments/naive_fixed/scale_runs.jsonl (14B) in the repo. Excluded: three Conversations plumbing checks that used the deterministic mock policy in demo_traced.py (provider=mock, token source mock_regex_v1) — they are not in this dataset and are not linked here.</p>
 </main>
 <script>
 function applyFilter(){
