@@ -110,12 +110,16 @@ Skeptics of small samples are right, so after publication I ran **10 repeats per
 Since publication I also wired the rest of the Sentry loop:
 
 - A **metric alert** on `p95(span.duration)`, filtered to `gen_ai.invoke_agent` spans (>60s over 5 minutes) — a naive loop takes 37-44s, so a breach means real trouble, not a slow turn.
+
+![Metric monitor: p95 (span.duration) >60000ms, filtered to gen_ai.invoke_agent](https://raw.githubusercontent.com/xiaolongwang057-byte/northstar-incident-agent/main/docs/assets/metric_monitor.png)
+
 - An **issue alert** on new issue activity in the project, so any new issue notifies the team by email.
+
+![Issue alert rule Agent model failure /exception in the project's alert rules](https://raw.githubusercontent.com/xiaolongwang057-byte/northstar-incident-agent/main/docs/assets/alerts_rules.png)
+
 - A **controlled-failure experiment**: a real `URLError: Connection refused` captured as a [Sentry issue with stack trace](https://8878561e63cc.sentry.io/issues/7900899161/). One design note worth sharing: the production client deliberately drops error events (`before_send`, `agent/telemetry.py:299`) so sensitive investigation payloads never leave the machine. The experiment used a standalone client with no sensitive data, which let me prove the issue path without weakening that safeguard.
 
-![Alert rules: investigation loop/timeout and agent model failure](https://raw.githubusercontent.com/xiaolongwang057-byte/northstar-incident-agent/main/docs/assets/alerts_rules.png)
-
-![Controlled-failure issue in Sentry](https://raw.githubusercontent.com/xiaolongwang057-byte/northstar-incident-agent/main/docs/assets/issue_detail.png)
+![Controlled-failure issue: URLError with stack trace](https://raw.githubusercontent.com/xiaolongwang057-byte/northstar-incident-agent/main/docs/assets/issue_detail.png)
 
 Traces show what happened, alerts tell you when it matters, and issues prove the failure path is covered too.
 
