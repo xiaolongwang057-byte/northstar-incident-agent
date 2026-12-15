@@ -61,6 +61,9 @@ class RecordingTransport(Transport):
         for item in envelope.items:
             if item.headers.get("type") == "transaction":
                 self.events.append(json.loads(item.get_bytes()))
+            elif item.headers.get("type") == "span":
+                payload = json.loads(item.get_bytes())
+                self.events.extend(payload.get("items", []))
 
 
 def test_normal_model_prompt_and_tool_arguments_do_not_leak():
@@ -400,20 +403,19 @@ def test_actual_sdk_envelope_is_sanitized_and_not_double_counted(failure):
         assert_clean(run.to_dict())
 
         assert transport.envelopes
-        assert len(transport.events) == 1
+        assert sum(1 for s in transport.events if s.get("is_segment")) == 1
 
         for envelope in transport.envelopes:
             assert CANARY.encode() not in envelope
 
-        event = transport.events[0]
-        assert_clean(event)
+        root = next(s for s in transport.events if s.get("is_segment"))
+        assert_clean(root)
 
-        root = event["contexts"]["trace"]
         assert root["trace_id"] == run.trace.root.trace_id
-        assert root["op"] == ROOT_OP
-        assert event["transaction"] == ROOT_NAME
+        assert root["attributes"]["sentry.op"]["value"] == ROOT_OP
+        assert root["name"] == ROOT_NAME
 
-        children = event["spans"]
+        children = [s for s in transport.events if not s.get("is_segment")]
 
         assert all(
             span["parent_span_id"] == root["span_id"]
@@ -423,40 +425,40 @@ def test_actual_sdk_envelope_is_sanitized_and_not_double_counted(failure):
         if failure is None:
             assert run.result.status == "insufficient_evidence"
 
-            assert [span["op"] for span in children] == [
+            assert [span["attributes"]["sentry.op"]["value"] for span in children] == [
                 MODEL_OP,
                 TOOL_OP,
                 MODEL_OP,
             ]
 
             model_spans = [
-                span for span in children if span["op"] == MODEL_OP
+                span for span in children if span["attributes"]["sentry.op"]["value"] == MODEL_OP
             ]
 
             assert len(model_spans) == len(requests) == 2
 
             assert sum(
-                span["data"]["gen_ai.usage.total_tokens"]
+                span["attributes"]["gen_ai.usage.total_tokens"]["value"]
                 for span in model_spans
             ) == 30
 
             for span in model_spans:
-                assert span["data"]["northstar.token_source"] == (
+                assert span["attributes"]["northstar.token_source"]["value"] == (
                     "endpoint_usage"
                 )
 
-            assert not set(TOKEN_FIELDS).intersection(root["data"])
+            assert not set(TOKEN_FIELDS).intersection(root["attributes"])
 
             tool_span = children[1]
-            assert not set(TOKEN_FIELDS).intersection(tool_span["data"])
+            assert not set(TOKEN_FIELDS).intersection(tool_span["attributes"])
 
         elif failure == "model":
             assert run.result.status == "model_failed"
-            assert [span["op"] for span in children] == [MODEL_OP]
+            assert [span["attributes"]["sentry.op"]["value"] for span in children] == [MODEL_OP]
 
         else:
             assert run.result.status == "tool_failed"
-            assert [span["op"] for span in children] == [
+            assert [span["attributes"]["sentry.op"]["value"] for span in children] == [
                 MODEL_OP,
                 TOOL_OP,
             ]

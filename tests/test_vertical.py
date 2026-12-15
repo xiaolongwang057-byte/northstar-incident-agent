@@ -111,7 +111,7 @@ def test_no_dsn_never_starts_sentry(monkeypatch):
         raise AssertionError("Unexpected Sentry call")
 
     monkeypatch.setattr(
-        "agent.telemetry.sentry_sdk.start_transaction",
+        "agent.telemetry.sentry_sdk.start_span",
         forbidden,
     )
     monkeypatch.setattr(

@@ -282,6 +282,37 @@ def make_transaction_filter(model: str, provider: str):
     return before_send_transaction
 
 
+def make_span_filter(model: str, provider: str):
+    """Allowlist sanitizer for SDK 3.x (before_send_span, SpanJSON dict)."""
+
+    def before_send_span(span_json, hint):
+        del hint
+        try:
+            name = span_json.get("name")
+            attrs = dict(span_json.get("attributes") or {})
+            op = attrs.get("sentry.op")
+
+            if op == ROOT_OP:
+                if name != ROOT_NAME:
+                    return span_json
+            elif op == MODEL_OP:
+                if name != f"chat {model}":
+                    return span_json
+            elif op == TOOL_OP:
+                if name not in TOOL_SPAN_NAMES:
+                    return span_json
+            else:
+                return span_json
+
+            keep = _safe_data(attrs, op, model, provider)
+            keep["sentry.op"] = op
+            return {"name": name, "attributes": keep}
+        except Exception:
+            return span_json
+
+    return before_send_span
+
+
 def init_sentry(
     dsn: str,
     model: str,
@@ -298,16 +329,12 @@ def init_sentry(
         "default_integrations": False,
         "auto_enabling_integrations": False,
         "integrations": [],
-        "send_default_pii": False,
-        "include_local_variables": False,
         "max_breadcrumbs": 0,
         "auto_session_tracking": False,
         "send_client_reports": False,
         "enable_backpressure_handling": False,
         "before_send": lambda event, hint: None,
-        "before_send_transaction": make_transaction_filter(
-            model, provider
-        ),
+        "before_send_span": make_span_filter(model, provider),
     }
 
     if transport is not None:
@@ -382,7 +409,7 @@ class SpanRecord:
 
         if self.sdk_span is not None:
             for key, value in self.data.items():
-                self.sdk_span.set_data(key, value)
+                self.sdk_span.set_attribute(key, value)
 
             conversation_id = self.data.get("gen_ai.conversation.id")
 
@@ -397,8 +424,8 @@ class SpanRecord:
                 except Exception:
                     pass
 
-            self.sdk_span.set_status(self.status)
-            self.sdk_span.finish()
+            self.sdk_span.status = self.status
+            self.sdk_span.end()
 
     def to_dict(self) -> dict[str, object]:
         return {
@@ -442,11 +469,8 @@ class Trace:
 
         if self.sentry_enabled:
             try:
-                sdk_root = sentry_sdk.start_transaction(
-                    op=ROOT_OP,
-                    name=ROOT_NAME,
-                    sampled=True,
-                )
+                sdk_root = sentry_sdk.start_span(name=ROOT_NAME)
+                sdk_root.set_attribute("sentry.op", ROOT_OP)
             except Exception:
                 self.telemetry_error = True
 
@@ -474,6 +498,14 @@ class Trace:
 
         self.root.data["gen_ai.conversation.id"] = self.conversation_id
 
+        if sdk_root is not None:
+            try:
+                sdk_root.set_attribute(
+                    "gen_ai.conversation.id", self.conversation_id
+                )
+            except Exception:
+                self.telemetry_error = True
+
     @contextmanager
     def _child(
         self,
@@ -487,10 +519,8 @@ class Trace:
 
         if self.root.sdk_span is not None:
             try:
-                sdk_child = self.root.sdk_span.start_child(
-                    op=op,
-                    description=name,
-                )
+                sdk_child = sentry_sdk.start_span(name=name)
+                sdk_child.set_attribute("sentry.op", op)
             except Exception:
                 self.telemetry_error = True
 
