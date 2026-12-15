@@ -345,6 +345,13 @@ def _safe_data(
             if tool_result is not None:
                 result["gen_ai.tool.call.result"] = tool_result
 
+    # conversation.id is conversation-scoped metadata, needed on EVERY span:
+    # Sentry attaches LLM calls, tokens and cost to the conversation through
+    # the child spans, not through the root alone.
+    conversation_id = data.get("gen_ai.conversation.id")
+    if isinstance(conversation_id, str) and HEX_32.fullmatch(conversation_id):
+        result["gen_ai.conversation.id"] = conversation_id
+
     error_code = data.get("northstar.error_code")
     if error_code in ERROR_CODES:
         result["northstar.error_code"] = error_code
@@ -764,6 +771,12 @@ class Trace:
             sdk_span=sdk_child,
             capture=self.capture_messages,
         )
+        record.data["gen_ai.conversation.id"] = self.conversation_id
+
+        if sdk_child is not None:
+            sdk_child.set_attribute(
+                "gen_ai.conversation.id", self.conversation_id
+            )
 
         if call_index is not None:
             record.data["northstar.call_index"] = call_index
