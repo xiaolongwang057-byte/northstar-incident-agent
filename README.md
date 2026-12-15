@@ -1,6 +1,6 @@
 # NorthStar Incident Agent
 
-![Tests](https://img.shields.io/badge/tests-187%20passed-brightgreen)
+![Tests](https://img.shields.io/badge/tests-197%20passed-brightgreen)
 ![Model](https://img.shields.io/badge/model-qwen3%3A8b%20local-blue)
 ![Tracing](https://img.shields.io/badge/tracing-Sentry%20Agent%20Tracing-362d59)
 
@@ -8,7 +8,7 @@ An evidence-driven incident investigation agent with first-class **Sentry Agent 
 Read-only tools, an evidence ledger, and a hard rule: when evidence is incomplete,
 the answer is `insufficient_evidence` — never a confident story.
 
-**Verified end state (2026-12-14): 187 contract tests green · real local qwen3:8b calls ·
+**Verified end state (2026-12-16): 197 contract tests green on Linux (Windows uses a no-dir_fd fallback; symlink tests skip without privilege) · real local qwen3:8b calls ·
 real Sentry traces received and inspected · A/B on the same incident: naive 0/3 → runbook 3/3.**
 
 ## Why this exists
@@ -77,7 +77,7 @@ Writes a JSON summary plus a local trace under `runs/`.
 
 ```bash
 python -m pytest tests -q
-# 187 passed
+# 197 passed
 ```
 
 ### Run against a real local model (Ollama qwen3:8b)
@@ -171,7 +171,7 @@ The observability setup does not stop at the waterfall:
 agent/                 investigation, tools, evidence ledger, model client, telemetry
 demo_traced.py         end-to-end demo (mock or real model, optional Sentry)
 demo_vertical.py       minimal vertical-slice demo
-tests/                 187 contract tests
+tests/                 197 contract tests (Linux + Windows fallback)
 fixtures/              three incident fixtures + sealed expectations
 experiments/naive_fixed/  A/B scripts, raw results, REPORT.md, METRICS.md, video
 docs/                  DEV article draft (EN), Sentry screenshots, challenge docs

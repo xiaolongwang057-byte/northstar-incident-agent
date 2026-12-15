@@ -45,6 +45,16 @@ class _IncompleteEvidence(Exception):
     """Evidence is missing, malformed, truncated, or inconsistent."""
 
 
+_O_DIRECTORY = getattr(os, "O_DIRECTORY", 0)
+_O_NOFOLLOW = getattr(os, "O_NOFOLLOW", 0)
+_O_NONBLOCK = getattr(os, "O_NONBLOCK", 0)
+_O_BINARY = getattr(os, "O_BINARY", 0)
+
+# Windows offers neither dir_fd nor O_NOFOLLOW. Evidence opening falls back
+# to lstat + post-open fstat checks there; POSIX keeps the dir_fd path.
+_SUPPORTS_DIR_FD = os.open in os.supports_dir_fd
+
+
 def _fixture_dir(fixture_dir):
     if not isinstance(fixture_dir, (str, Path)):
         raise EvidenceSealedError("Unauthorized fixture directory")
@@ -92,15 +102,26 @@ def _read_json(fixture_dir, filename, *, diagnosis_frozen=False):
     file_fd = None
 
     try:
-        directory_fd = os.open(
-            directory,
-            os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW,
-        )
-        file_fd = os.open(
-            filename,
-            os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK,
-            dir_fd=directory_fd,
-        )
+        if _SUPPORTS_DIR_FD:
+            directory_fd = os.open(
+                directory,
+                os.O_RDONLY | _O_DIRECTORY | _O_NOFOLLOW | _O_BINARY,
+            )
+            file_fd = os.open(
+                filename,
+                os.O_RDONLY | _O_NOFOLLOW | _O_NONBLOCK | _O_BINARY,
+                dir_fd=directory_fd,
+            )
+        else:
+            # Windows fallback: refuse symlinked evidence up front, then rely
+            # on the post-open fstat checks below (regular file, one link).
+            target = directory / filename
+            if target.is_symlink():
+                # Same outcome as POSIX O_NOFOLLOW: unreadable evidence,
+                # reported as incomplete rather than leaking the target.
+                raise OSError("symlinked evidence is not readable")
+
+            file_fd = os.open(target, os.O_RDONLY | _O_BINARY)
         info = os.fstat(file_fd)
 
         if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:

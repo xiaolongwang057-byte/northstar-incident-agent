@@ -3,6 +3,7 @@
 import importlib.util
 import json
 import os
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -25,6 +26,26 @@ _PUBLIC_TOOLS = (
     tools.inspect_skip_reasons,
     tools.compare_symbol_sets,
 )
+
+
+def _symlinks_allowed():
+    """Windows needs SeCreateSymbolicLinkPrivilege (or Developer Mode)."""
+    if os.name != "nt":
+        return True
+
+    probe = Path(tempfile.mkdtemp())
+    try:
+        (probe / "probe_link").symlink_to(
+            probe / "probe_target", target_is_directory=True
+        )
+        return True
+    except OSError:
+        return False
+    finally:
+        shutil.rmtree(probe, ignore_errors=True)
+
+
+_SYMLINKS_ALLOWED = _symlinks_allowed()
 
 
 def _read(path):
@@ -549,6 +570,9 @@ class IncidentToolsTests(unittest.TestCase):
                     directory, diagnosis_frozen=True
                 )
 
+    @unittest.skipUnless(
+        _SYMLINKS_ALLOWED, "creating symlinks requires privilege on Windows"
+    )
     def test_symlink_fixture_directory_is_rejected(self):
         target = self.workspace / "moved_real_overlap"
         self.real.rename(target)
@@ -557,6 +581,9 @@ class IncidentToolsTests(unittest.TestCase):
         with self.assertRaises(tools.EvidenceSealedError):
             tools.inspect_snapshot_health(self.real)
 
+    @unittest.skipUnless(
+        _SYMLINKS_ALLOWED, "creating symlinks requires privilege on Windows"
+    )
     def test_symlink_manifest_cannot_leak_canary(self):
         canary = "SYMLINK_CANARY_D843"
         target = self.workspace / "canary.json"
@@ -571,6 +598,43 @@ class IncidentToolsTests(unittest.TestCase):
             self.assertFalse(result["complete"])
             self.assertNotIn(canary, json.dumps(result))
             self.assertNotIn(str(target), json.dumps(result))
+
+    def test_windows_fallback_reads_valid_evidence(self):
+        """Exercise the no-dir_fd path on any platform."""
+        with patch.object(tools, "_SUPPORTS_DIR_FD", False):
+            for tool in _PUBLIC_TOOLS:
+                with self.subTest(tool=tool.__name__):
+                    result = tool(self.real)
+                    self.assertTrue(result["complete"])
+
+    @unittest.skipUnless(
+        _SYMLINKS_ALLOWED, "creating symlinks requires privilege on Windows"
+    )
+    def test_windows_fallback_symlink_cannot_leak_canary(self):
+        canary = "SYMLINK_CANARY_D843"
+        target = self.workspace / "canary.json"
+        _write(target, {"secret": canary})
+
+        manifest = self.real / "snapshot_manifest.json"
+        manifest.unlink()
+        manifest.symlink_to(target)
+
+        with patch.object(tools, "_SUPPORTS_DIR_FD", False):
+            for tool in _PUBLIC_TOOLS:
+                result = tool(self.real)
+                self.assertFalse(result["complete"])
+                self.assertNotIn(canary, json.dumps(result))
+                self.assertNotIn(str(target), json.dumps(result))
+
+    def test_windows_fallback_hardlink_is_rejected(self):
+        source = self.real / "expected.sealed.json"
+        destination = self.real / "snapshot_manifest.json"
+        destination.unlink()
+        os.link(source, destination)
+
+        with patch.object(tools, "_SUPPORTS_DIR_FD", False):
+            with self.assertRaises(tools.EvidenceSealedError):
+                tools.compare_manifests(self.real)
 
     def test_hardlinked_evidence_is_rejected(self):
         source = self.real / "expected.sealed.json"
