@@ -1,0 +1,8 @@
+{"drill": true, "idx": 1, "fixture": "real_overlap", "model": "qwen3:8b", "status": "budget_exhausted", "turns": 8, "secs": 132.2, "trace_id": "5d5eefdcfa564418839ff6bd2d6def9b"}
+{"drill": true, "idx": 2, "fixture": "real_overlap", "model": "qwen3:8b", "status": "budget_exhausted", "turns": 8, "secs": 125.0, "trace_id": "fab06d0739b049c5b7198c1098c5e11c"}
+{"drill": true, "idx": 3, "fixture": "real_overlap", "model": "qwen3:8b", "status": "budget_exhausted", "turns": 8, "secs": 135.9, "trace_id": "96f4b88296a042eea04a9942b2f89bf8"}
+{"drill": true, "idx": 4, "fixture": "real_overlap", "model": "qwen3:8b", "status": "budget_exhausted", "turns": 8, "secs": 128.4, "trace_id": "80712dc1edac4e0d82d495755ad629e8"}
+{"drill": true, "idx": 1, "fixture": "real_overlap", "model": "qwen3:8b", "status": "budget_exhausted", "turns": 8, "secs": 161.0, "trace_id": "f66de4c559764559b122196076b320c1"}
+{"drill": true, "idx": 2, "fixture": "real_overlap", "model": "qwen3:8b", "status": "budget_exhausted", "turns": 8, "secs": 164.2, "trace_id": "66030fae804542788bf37a17503ee5e2"}
+{"drill": true, "idx": 3, "fixture": "real_overlap", "model": "qwen3:8b", "status": "budget_exhausted", "turns": 8, "secs": 153.4, "trace_id": "7a081f675d07494c8249e592096bdf02"}
+{"drill": true, "idx": 4, "fixture": "real_overlap", "model": "qwen3:8b", "status": "budget_exhausted", "turns": 8, "secs": 157.2, "trace_id": "9c481cde7cab49289ca855ba316ccb1f"}
