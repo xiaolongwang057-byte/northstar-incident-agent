@@ -1,0 +1,39 @@
+{
+  "refuse_correct": 10,
+  "refuse_total": 10,
+  "model": "qwen3:14b",
+  "diagnosable_total": 20,
+  "diagnosable_correct": 0,
+  "arm": "naive",
+  "generated": "2026-12-16",
+  "per_fixture": [
+    {
+      "avg_input_tokens": 2452,
+      "n": 10,
+      "status": "protocol_failed",
+      "avg_secs": 46.7,
+      "fixture": "real_overlap",
+      "avg_turns": 5,
+      "invented_first": "snapshot_universe_mismatch"
+    },
+    {
+      "invented_first": "snapshot_universe_mismatch",
+      "avg_input_tokens": 2443,
+      "invented_second": "collection_missing",
+      "n": 10,
+      "avg_turns": 5,
+      "avg_secs": 40.2,
+      "fixture": "upstream_gap",
+      "status": "protocol_failed"
+    },
+    {
+      "avg_input_tokens": 236,
+      "n": 10,
+      "status": "insufficient_evidence",
+      "avg_secs": 7.1,
+      "fixture": "missing_manifest",
+      "avg_turns": 1
+    }
+  ],
+  "repeats": 10
+}

@@ -102,6 +102,14 @@ def _safe_data(
         result["gen_ai.operation.name"] = "invoke_agent"
         result["gen_ai.agent.name"] = AGENT_NAME
 
+        conversation_id = data.get("gen_ai.conversation.id")
+
+        if (
+            isinstance(conversation_id, str)
+            and HEX_32.fullmatch(conversation_id)
+        ):
+            result["gen_ai.conversation.id"] = conversation_id
+
         if data.get("northstar.result") in TERMINAL_STATES:
             result["northstar.result"] = data["northstar.result"]
 
@@ -376,6 +384,19 @@ class SpanRecord:
             for key, value in self.data.items():
                 self.sdk_span.set_data(key, value)
 
+            conversation_id = self.data.get("gen_ai.conversation.id")
+
+            if isinstance(conversation_id, str):
+                # Span attributes are what the AI Agents / Conversations view
+                # groups on; set_data alone stays in the event payload.
+                try:
+                    self.sdk_span.set_attribute(
+                        "gen_ai.conversation.id",
+                        conversation_id,
+                    )
+                except Exception:
+                    pass
+
             self.sdk_span.set_status(self.status)
             self.sdk_span.finish()
 
@@ -401,8 +422,17 @@ class Trace:
         *,
         mock: bool,
         sentry_enabled: bool,
+        conversation_id: str | None = None,
     ) -> None:
         self.model = telemetry_model(model)
+        self.conversation_id = (
+            conversation_id
+            if (
+                isinstance(conversation_id, str)
+                and HEX_32.fullmatch(conversation_id)
+            )
+            else secrets.token_hex(16)
+        )
         self.provider = "mock" if mock else "openai"
         self.sentry_enabled = sentry_enabled
         self.telemetry_error = False
@@ -441,6 +471,8 @@ class Trace:
             provider=self.provider,
             sdk_span=sdk_root,
         )
+
+        self.root.data["gen_ai.conversation.id"] = self.conversation_id
 
     @contextmanager
     def _child(

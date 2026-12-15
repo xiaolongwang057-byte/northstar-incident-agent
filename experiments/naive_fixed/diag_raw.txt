@@ -1,0 +1,49 @@
+########## 8B / real_overlap ##########
+
+--- turn 1 | in=236 out=17 ---
+RAW: '{"action":"call_tool","tool":"inspect_snapshot_health","arguments":{}}'
+
+--- turn 2 | in=379 out=18 ---
+RAW: '{"action":"call_tool","tool":"inspect_skip_reasons","arguments":{}}'
+
+--- turn 3 | in=504 out=17 ---
+RAW: '{"action":"call_tool","tool":"compare_manifests","arguments":{}}'
+
+--- turn 4 | in=649 out=17 ---
+RAW: '{"action":"call_tool","tool":"compare_symbol_sets","arguments":{}}'
+
+--- turn 5 | in=858 out=17 ---
+RAW: '{"action":"call_tool","tool":"inspect_snapshot_health","arguments":{}}'
+
+--- turn 6 | in=858 out=17 ---
+RAW: '{"action":"call_tool","tool":"inspect_snapshot_health","arguments":{}}'
+
+--- turn 7 | in=858 out=17 ---
+RAW: '{"action":"call_tool","tool":"inspect_snapshot_health","arguments":{}}'
+
+--- turn 8 | in=858 out=17 ---
+RAW: '{"action":"submit_diagnosis","diagnosis":"snapshot_universe_mismatch"}'
+
+=== RESULT ===
+status: budget_exhausted turns: 8 diagnosis: None
+trace_id: 8085d9074b402db4d409b6f32ca374bd
+########## 14B / upstream_gap ##########
+
+--- turn 1 | in=236 out=17 ---
+RAW: '{"action":"call_tool","tool":"inspect_snapshot_health","arguments":{}}'
+
+--- turn 2 | in=379 out=17 ---
+RAW: '{"action":"call_tool","tool":"compare_manifests","arguments":{}}'
+
+--- turn 3 | in=521 out=18 ---
+RAW: '{"action":"call_tool","tool":"inspect_skip_reasons","arguments":{}}'
+
+--- turn 4 | in=646 out=17 ---
+RAW: '{"action":"submit_diagnosis","diagnosis":"snapshot_universe_mismatch"}'
+
+--- turn 5 | in=661 out=14 ---
+RAW: '{"action":"submit_diagnosis","diagnosis":"collection_missing"}'
+
+=== RESULT ===
+status: protocol_failed turns: 5 diagnosis: None
+trace_id: a79cb4e55f42355f582a1b53d5b496f4
