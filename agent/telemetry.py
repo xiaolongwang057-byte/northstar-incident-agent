@@ -284,6 +284,11 @@ def _safe_data(
         result["gen_ai.operation.name"] = "chat"
         result["gen_ai.provider.name"] = provider
         result["gen_ai.request.model"] = model
+        # Required by Sentry's AI Request span spec; the local model is both
+        # the requested and the responding model.
+        result["gen_ai.response.model"] = model
+        # Child spans carry the agent name so usage is attributed per agent.
+        result["gen_ai.agent.name"] = AGENT_NAME
 
         source = data.get("northstar.token_source")
         values = [data.get(key) for key in TOKEN_FIELDS]
@@ -330,6 +335,7 @@ def _safe_data(
 
     elif op == TOOL_OP:
         result["gen_ai.operation.name"] = "execute_tool"
+        result["gen_ai.agent.name"] = AGENT_NAME
         tool_name = data.get("gen_ai.tool.name", TOOL_NAME)
         if type(tool_name) is str and tool_name in ALLOWED_TOOL_NAMES:
             result["gen_ai.tool.name"] = tool_name

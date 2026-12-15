@@ -13,7 +13,7 @@ import sentry_sdk
 from sentry_sdk.transport import Transport
 
 from agent.config import Settings
-from agent.telemetry import init_sentry
+from agent.telemetry import AGENT_NAME, init_sentry
 from agent.traced_investigation import run_traced_investigation
 from demo_traced import InvestigationMockModel
 
@@ -77,4 +77,11 @@ def test_sdk_envelope_spans_all_carry_the_conversation_id():
         ids.add(value)
 
     assert len(ids) == 1
-    assert any(span["name"].startswith("chat ") for span in transport.spans)
+
+    chat_spans = [s for s in transport.spans if s["name"].startswith("chat ")]
+    assert chat_spans
+    for span in chat_spans:
+        attrs = span["attributes"]
+        assert attrs["gen_ai.agent.name"]["value"] == AGENT_NAME
+        assert attrs["gen_ai.response.model"]["value"] == "qwen3:8b"
+        assert attrs["gen_ai.usage.total_tokens"]["value"] > 0
