@@ -1,0 +1,61 @@
+real_overlap naive #1 -> budget_exhausted 
+real_overlap naive #2 -> budget_exhausted 
+real_overlap naive #3 -> budget_exhausted 
+real_overlap naive #4 -> budget_exhausted 
+real_overlap naive #5 -> budget_exhausted 
+real_overlap naive #6 -> budget_exhausted 
+real_overlap naive #7 -> budget_exhausted 
+real_overlap naive #8 -> budget_exhausted 
+real_overlap naive #9 -> budget_exhausted 
+real_overlap naive #10 -> budget_exhausted 
+real_overlap runbook #1 -> diagnosed overlap_collection
+real_overlap runbook #2 -> diagnosed overlap_collection
+real_overlap runbook #3 -> diagnosed overlap_collection
+real_overlap runbook #4 -> diagnosed overlap_collection
+real_overlap runbook #5 -> diagnosed overlap_collection
+real_overlap runbook #6 -> diagnosed overlap_collection
+real_overlap runbook #7 -> diagnosed overlap_collection
+real_overlap runbook #8 -> diagnosed overlap_collection
+real_overlap runbook #9 -> diagnosed overlap_collection
+real_overlap runbook #10 -> diagnosed overlap_collection
+upstream_gap naive #1 -> budget_exhausted 
+upstream_gap naive #2 -> budget_exhausted 
+upstream_gap naive #3 -> budget_exhausted 
+upstream_gap naive #4 -> budget_exhausted 
+upstream_gap naive #5 -> budget_exhausted 
+upstream_gap naive #6 -> budget_exhausted 
+upstream_gap naive #7 -> budget_exhausted 
+upstream_gap naive #8 -> budget_exhausted 
+upstream_gap naive #9 -> budget_exhausted 
+upstream_gap naive #10 -> budget_exhausted 
+upstream_gap runbook #1 -> diagnosed upstream_collection_gap
+upstream_gap runbook #2 -> diagnosed upstream_collection_gap
+upstream_gap runbook #3 -> diagnosed upstream_collection_gap
+upstream_gap runbook #4 -> diagnosed upstream_collection_gap
+upstream_gap runbook #5 -> diagnosed upstream_collection_gap
+upstream_gap runbook #6 -> diagnosed upstream_collection_gap
+upstream_gap runbook #7 -> diagnosed upstream_collection_gap
+upstream_gap runbook #8 -> diagnosed upstream_collection_gap
+upstream_gap runbook #9 -> diagnosed upstream_collection_gap
+upstream_gap runbook #10 -> diagnosed upstream_collection_gap
+missing_manifest naive #1 -> insufficient_evidence 
+missing_manifest naive #2 -> insufficient_evidence 
+missing_manifest naive #3 -> insufficient_evidence 
+missing_manifest naive #4 -> insufficient_evidence 
+missing_manifest naive #5 -> insufficient_evidence 
+missing_manifest naive #6 -> insufficient_evidence 
+missing_manifest naive #7 -> insufficient_evidence 
+missing_manifest naive #8 -> insufficient_evidence 
+missing_manifest naive #9 -> insufficient_evidence 
+missing_manifest naive #10 -> insufficient_evidence 
+missing_manifest runbook #1 -> insufficient_evidence 
+missing_manifest runbook #2 -> insufficient_evidence 
+missing_manifest runbook #3 -> insufficient_evidence 
+missing_manifest runbook #4 -> insufficient_evidence 
+missing_manifest runbook #5 -> insufficient_evidence 
+missing_manifest runbook #6 -> insufficient_evidence 
+missing_manifest runbook #7 -> insufficient_evidence 
+missing_manifest runbook #8 -> insufficient_evidence 
+missing_manifest runbook #9 -> insufficient_evidence 
+missing_manifest runbook #10 -> insufficient_evidence 
+ALL_DONE

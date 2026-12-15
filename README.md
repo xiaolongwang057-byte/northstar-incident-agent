@@ -139,6 +139,26 @@ Runbook is an **opt-in mode**, not a patch to the baseline:
 - A/B scripts and the frozen naive prompt live in `experiments/naive_fixed/`,
   so the comparison stays reproducible forever.
 
+## Beyond traces: alerts and issues
+
+The observability setup does not stop at the waterfall:
+
+- **Metric alert** `Investigation loop or timeout (>60s)`: p95 of
+  `gen_ai.invoke_agent` duration over a 5-minute window. A naive loop run takes
+  37-44s, so a breach means something is genuinely wrong.
+- **Issue alert** `Agent model failure / exception`: notification on every new
+  error-level issue.
+- **Controlled-failure experiment**: a real `URLError: Connection refused`
+  against a dead endpoint, captured as a
+  [Sentry issue](https://8878561e63cc.sentry.io/issues/7900899161/). The
+  production client intentionally drops error events (`before_send`) to avoid
+  leaking sensitive payloads; the experiment used a standalone client with no
+  sensitive data, so the safeguard stayed intact.
+
+![Two alert rules configured in Sentry](https://raw.githubusercontent.com/xiaolongwang057-byte/northstar-incident-agent/main/docs/assets/alerts_rules.png)
+
+![Controlled-failure issue with stack trace](https://raw.githubusercontent.com/xiaolongwang057-byte/northstar-incident-agent/main/docs/assets/issue_detail.png)
+
 ## Repository layout
 
 ```

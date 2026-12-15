@@ -98,6 +98,20 @@ Skeptics of small samples are right, so after publication I ran **10 repeats per
 ![Trace list: naive runs at 8 calls / 5.3K tokens, runbook runs at 6 calls / 4K tokens](https://raw.githubusercontent.com/xiaolongwang057-byte/northstar-incident-agent/main/docs/assets/dashboard_traces.png)
 *Same window, trace list: naive at 8 LLM calls / 5.3K tokens, runbook at 6 / 4K — the difference is structural, visible without opening a single trace.*
 
+## Postscript 2: observability beyond traces
+
+Since publication I also wired the rest of the Sentry loop:
+
+- A **metric alert** on `p95(gen_ai.invoke_agent)` duration (>60s over 5 minutes) — a naive loop takes 37-44s, so a breach means real trouble, not a slow turn.
+- An **issue alert** on every new error-level issue.
+- A **controlled-failure experiment**: a real `URLError: Connection refused` captured as a [Sentry issue with stack trace](https://8878561e63cc.sentry.io/issues/7900899161/). One design note worth sharing: the production client deliberately drops error events (`before_send`) so sensitive investigation payloads never leave the machine. The experiment used a standalone client with no sensitive data, which let me prove the issue path without weakening that safeguard.
+
+![Alert rules: investigation loop/timeout and agent model failure](https://raw.githubusercontent.com/xiaolongwang057-byte/northstar-incident-agent/main/docs/assets/alerts_rules.png)
+
+![Controlled-failure issue in Sentry](https://raw.githubusercontent.com/xiaolongwang057-byte/northstar-incident-agent/main/docs/assets/issue_detail.png)
+
+Traces show what happened, alerts tell you when it matters, and issues prove the failure path is covered too.
+
 ## Takeaways
 
 1. **Loops look like thinking until you trace them.** Token-identical repeated spans are the smell.
