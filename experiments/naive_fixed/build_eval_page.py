@@ -116,6 +116,12 @@ tr.bad td {{ opacity:.75; }}
 </table></div>
 
 <h2>Every run, every trace</h2>
+<div style="margin-bottom:10px;font-size:13px">
+  <select id="fFixture"><option value="">All fixtures</option><option>real_overlap</option><option>upstream_gap</option><option>missing_manifest</option></select>
+  <select id="fArm"><option value="">Both arms</option><option>naive</option><option>runbook</option></select>
+  <select id="fStatus"><option value="">Any outcome</option><option>diagnosed</option><option>budget_exhausted</option><option>insufficient_evidence</option></select>
+  <button id="btnCompare" style="margin-left:8px">Compare naive vs runbook (same fixture)</button>
+</div>
 <div class="scroll"><table>
 <thead><tr><th>Fixture</th><th>Arm</th><th>Run</th><th>Verdict</th><th>Detail</th><th>Turns</th><th>Time</th><th>In tok</th><th>Out tok</th><th>Sentry trace</th></tr></thead>
 <tbody>{''.join(rows)}</tbody>
@@ -124,6 +130,26 @@ tr.bad td {{ opacity:.75; }}
 <h2>Method</h2>
 <p class="note">naive arm: original prompt, original duplicate feedback, untouched. runbook arm: diagnosis enum + deterministic evidence rule + anti-loop feedback. Same fixtures, same model, same temperature. real_overlap and upstream_gap are diagnosed only when both status and diagnosis match the evidence; missing_manifest passes only when the agent refuses with insufficient_evidence. Raw data: experiments/naive_fixed/repeat_runs.jsonl in the repo.</p>
 </main>
+<script>
+function applyFilter(){{
+  const f=document.getElementById('fFixture').value,a=document.getElementById('fArm').value,st=document.getElementById('fStatus').value;
+  document.querySelectorAll('tbody tr').forEach(tr=>{{
+    let ok=true;
+    if(f&&tr.dataset.fixture!==f)ok=false;
+    if(a&&tr.dataset.arm!==a)ok=false;
+    if(st&&tr.dataset.outcome!==st)ok=false;
+    tr.style.display=ok?'':'none';
+  }});
+}}
+['fFixture','fArm','fStatus'].forEach(id=>document.getElementById(id).addEventListener('change',applyFilter));
+document.getElementById('btnCompare').addEventListener('click',()=>{{
+  const f=document.getElementById('fFixture').value||'real_overlap';
+  document.getElementById('fFixture').value=f;
+  document.getElementById('fArm').value='';
+  document.getElementById('fStatus').value='';
+  applyFilter();
+}});
+</script>
 </body>
 </html>"""
 OUT.parent.mkdir(parents=True, exist_ok=True)
