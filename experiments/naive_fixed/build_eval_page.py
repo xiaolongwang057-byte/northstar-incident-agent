@@ -1,17 +1,45 @@
 #!/usr/bin/env python3
-"""Build the public eval page (single self-contained HTML) from repeat_runs.jsonl."""
-import json, statistics
+"""Build the public eval page (single self-contained HTML).
+
+Inputs (same directory):
+  repeat_runs.jsonl   qwen3:8b, naive + runbook arms, 60 runs
+  scale_runs.jsonl    qwen3:14b, naive arm only, 30 runs (scale control)
+
+Run from anywhere: paths are resolved relative to this file.
+"""
+import json
+import statistics
 from pathlib import Path
 
-ROOT = Path("/home/ubuntu/northstar-incident-agent")
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
 OUT = ROOT / "docs" / "eval" / "index.html"
-ORG = "https://8878561e63cc.sentry.io/traces/trace/"
+# Public trace links must use the /explore/ prefix; /traces/trace/ 404s.
+ORG = "https://8878561e63cc.sentry.io/explore/traces/trace/"
 REPO = "https://github.com/xiaolongwang057-byte/northstar-incident-agent"
 DEV = "https://dev.to/xiaolong_208ee1253b5cbd6d_51/i-traced-my-llm-incident-agent-with-sentry-the-fix-was-not-a-bigger-model-5cfe"
 YOUTUBE = "https://youtu.be/tntBFe6MiL8"
 EXPECTED = {"real_overlap": "overlap_collection", "upstream_gap": "upstream_collection_gap"}
+FIXTURES = ["real_overlap", "upstream_gap", "missing_manifest"]
+SMALL = "qwen3:8b"
+LARGE = "qwen3:14b"
 
-runs = [json.loads(l) for l in (ROOT / "experiments/naive_fixed/repeat_runs.jsonl").read_text().splitlines() if l.strip()]
+
+def load(name, default_model):
+    path = HERE / name
+    if not path.exists():
+        return []
+    out = []
+    for line in path.read_text().splitlines():
+        if line.strip():
+            row = json.loads(line)
+            row.setdefault("model", default_model)
+            out.append(row)
+    return out
+
+
+runs = load("repeat_runs.jsonl", SMALL) + load("scale_runs.jsonl", LARGE)
+
 
 def correct(r):
     if r.get("error"):
@@ -20,49 +48,75 @@ def correct(r):
         return r["status"] == "insufficient_evidence"
     return r["status"] == "diagnosed" and r.get("diagnosis") == EXPECTED[r["fixture"]]
 
+
 def stats(group):
     ok = sum(1 for r in group if correct(r))
     secs = sorted(r["secs"] for r in group if "secs" in r)
     toks = sorted(r["input_tokens"] for r in group if "input_tokens" in r)
     turns = sorted(r["turns"] for r in group if "turns" in r)
+
     def rng(v):
         return f"{statistics.median(v):g} (range {min(v):g}–{max(v):g})" if v else "—"
+
     return {"n": len(group), "ok": ok, "secs": rng(secs), "toks": rng(toks), "turns": rng(turns)}
 
-fixtures = ["real_overlap", "upstream_gap", "missing_manifest"]
-summary = {}
-for fx in fixtures:
-    for arm in ("naive", "runbook"):
-        g = [r for r in runs if r["fixture"] == fx and r["arm"] == arm]
-        summary[(fx, arm)] = stats(g)
 
-def pct(s):
-    return f"{s['ok']}/{s['n']}"
+def group_runs(model, fixture, arm):
+    return [
+        r for r in runs
+        if r["model"] == model and r["fixture"] == fixture and r["arm"] == arm
+    ]
 
-naive_total = sum(summary[(fx, "naive")]["ok"] for fx in fixtures)
-naive_n = sum(summary[(fx, "naive")]["n"] for fx in fixtures)
-rb_total = sum(summary[(fx, "runbook")]["ok"] for fx in fixtures)
-rb_n = sum(summary[(fx, "runbook")]["n"] for fx in fixtures)
+
+def totals(model, arm):
+    g = [r for r in runs if r["model"] == model and r["arm"] == arm]
+    return sum(1 for r in g if correct(r)), len(g)
+
+
+naive8_ok, naive8_n = totals(SMALL, "naive")
+rb8_ok, rb8_n = totals(SMALL, "runbook")
+naive14_ok, naive14_n = totals(LARGE, "naive")
+diag14 = [r for r in runs if r["model"] == LARGE and r["fixture"] != "missing_manifest"]
+diag14_ok = sum(1 for r in diag14 if correct(r))
+refuse14 = [r for r in runs if r["model"] == LARGE and r["fixture"] == "missing_manifest"]
+refuse14_ok = sum(1 for r in refuse14 if correct(r))
 
 rows = []
-for r in sorted(runs, key=lambda x: (x["fixture"], x["arm"], x["run"])):
+for r in sorted(runs, key=lambda x: (x["model"], x["fixture"], x["arm"], x["run"])):
     good = correct(r)
     cls = "ok" if good else "bad"
-    verdict = "correct refusal" if r["fixture"] == "missing_manifest" and r["status"] == "insufficient_evidence" else r.get("diagnosis") or r["status"]
-    trace = f"<a href=\"{ORG}{r['trace_id']}\" target=\"_blank\" rel=\"noopener\">{r['trace_id'][:8]}</a>" if r.get("trace_id") else "—"
+    verdict = (
+        "correct refusal"
+        if r["fixture"] == "missing_manifest" and r["status"] == "insufficient_evidence"
+        else r.get("diagnosis") or r["status"]
+    )
+    trace = (
+        f'<a href="{ORG}{r["trace_id"]}/" target="_blank" rel="noopener noreferrer">{r["trace_id"][:8]}</a>'
+        if r.get("trace_id") else "—"
+    )
     rows.append(
-        f"<tr class=\"{cls}\"><td>{r['fixture']}</td><td>{r['arm']}</td><td>#{r['run']}</td>"
-        f"<td><span class=\"pill {cls}\">{'PASS' if good else 'FAIL'}</span></td>"
-        f"<td>{verdict}</td><td>{r.get('turns','—')}</td><td>{r.get('secs','—')}s</td>"
-        f"<td>{r.get('input_tokens','—')}</td><td>{r.get('output_tokens','—')}</td><td>{trace}</td></tr>")
+        f'<tr class="{cls}" data-fixture="{r["fixture"]}" data-arm="{r["arm"]}" '
+        f'data-outcome="{r["status"]}" data-model="{r["model"]}">'
+        f'<td>{r["model"]}</td><td>{r["fixture"]}</td><td>{r["arm"]}</td><td>#{r["run"]}</td>'
+        f'<td><span class="pill {cls}">{"PASS" if good else "FAIL"}</span></td>'
+        f'<td>{verdict}</td><td>{r.get("turns", "—")}</td><td>{r.get("secs", "—")}s</td>'
+        f'<td>{r.get("input_tokens", "—")}</td><td>{r.get("output_tokens", "—")}</td>'
+        f'<td>{trace}</td></tr>'
+    )
 
 stat_rows = []
-for fx in fixtures:
-    for arm in ("naive", "runbook"):
-        s = summary[(fx, arm)]
-        stat_rows.append(
-            f"<tr><td>{fx}</td><td>{arm}</td><td>{pct(s)}</td><td>{s['turns']}</td>"
-            f"<td>{s['secs']}</td><td>{s['toks']}</td></tr>")
+for model in (SMALL, LARGE):
+    for fx in FIXTURES:
+        for arm in ("naive", "runbook"):
+            g = group_runs(model, fx, arm)
+            if not g:
+                continue
+            s = stats(g)
+            stat_rows.append(
+                f'<tr><td>{model}</td><td>{fx}</td><td>{arm}</td>'
+                f'<td>{s["ok"]}/{s["n"]}</td><td>{s["turns"]}</td>'
+                f'<td>{s["secs"]}</td><td>{s["toks"]}</td></tr>'
+            )
 
 html = f"""<!doctype html>
 <html lang="en">
@@ -94,64 +148,88 @@ tr:last-child td {{ border-bottom:none; }}
 .pill.bad {{ background:rgba(229,83,75,.12); color:var(--bad); }}
 tr.bad td {{ opacity:.75; }}
 .note {{ background:var(--panel); border-left:3px solid var(--accent); padding:12px 16px; border-radius:0 10px 10px 0; color:var(--muted); }}
+select, button {{ background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:6px; padding:4px 8px; font:inherit; font-size:13px; }}
+button {{ cursor:pointer; }}
+button:hover {{ border-color:var(--accent); }}
 @media print {{ body {{ background:#fff; color:#111; }} .card, table, .note {{ background:#fff; border-color:#ccc; }} a {{ color:#3347bb; }} }}
 </style>
 </head>
 <body>
 <main>
 <h1>NorthStar Incident Agent — Public Eval Results</h1>
-<p class="sub">Local qwen3:8b (Ollama), temperature 0 · 3 incident fixtures × 2 arms × {rb_n // 3} repeated runs · every row links to its real Sentry trace</p>
-<p><a href="{REPO}">GitHub repo</a> · <a href="{DEV}">DEV article</a> · <a href="{YOUTUBE}">50s video</a></p>
+<p class="sub">Local Ollama, temperature 0 · {len(runs)} traced investigations · qwen3:8b (naive + runbook, 60 runs) and qwen3:14b (naive only, 30 runs) · every row links to its real Sentry trace</p>
+<p><a href="{REPO}" target="_blank" rel="noopener noreferrer">GitHub repo</a> · <a href="{DEV}" target="_blank" rel="noopener noreferrer">DEV article</a> · <a href="{YOUTUBE}" target="_blank" rel="noopener noreferrer">demo video</a></p>
 
 <div class="cards">
-<div class="card"><div class="big bad">{naive_total}/{naive_n}</div><div class="label">naive correct verdicts (its only passes are correct refusals on the incomplete-evidence fixture)</div></div>
-<div class="card"><div class="big ok">{rb_total}/{rb_n}</div><div class="label">runbook correct verdicts across all three fixtures</div></div>
-<div class="card"><div class="big">{len(runs)}</div><div class="label">traced investigations, one Sentry trace per run</div></div>
+<div class="card"><div class="big bad">{naive8_ok}/{naive8_n}</div><div class="label">qwen3:8b naive correct verdicts — its only passes are correct refusals on the incomplete-evidence fixture</div></div>
+<div class="card"><div class="big ok">{rb8_ok}/{rb8_n}</div><div class="label">qwen3:8b runbook correct verdicts across all three fixtures</div></div>
+<div class="card"><div class="big bad">{diag14_ok}/{len(diag14)}</div><div class="label">qwen3:14b naive on the diagnosable incidents — a bigger model does not fix the loop</div></div>
+<div class="card"><div class="big ok">{refuse14_ok}/{len(refuse14)}</div><div class="label">qwen3:14b naive still refuses correctly when evidence is missing</div></div>
 </div>
+
+<h2>The scale control: 8B vs 14B, same naive arm</h2>
+<p class="note">Both models invent the same non-existent diagnosis, <code>snapshot_universe_mismatch</code>. The 8B loops until the turn budget runs out (budget_exhausted); the 14B answers immediately with the invented name and repeats it verbatim after correction (protocol_failed). Median wall time on 14B naive: real_overlap 46.7s, upstream_gap 40.2s. Raw transcripts: experiments/naive_fixed/diag_raw.txt.</p>
 
 <h2>Per-fixture statistics (median, with full range)</h2>
 <div class="scroll"><table>
-<thead><tr><th>Fixture</th><th>Arm</th><th>Correct</th><th>Turns</th><th>Wall time (s)</th><th>Input tokens</th></tr></thead>
+<thead><tr><th>Model</th><th>Fixture</th><th>Arm</th><th>Correct</th><th>Turns</th><th>Wall time (s)</th><th>Input tokens</th></tr></thead>
 <tbody>{''.join(stat_rows)}</tbody>
 </table></div>
 
 <h2>Every run, every trace</h2>
 <div style="margin-bottom:10px;font-size:13px">
-  <select id="fFixture"><option value="">All fixtures</option><option>real_overlap</option><option>upstream_gap</option><option>missing_manifest</option></select>
-  <select id="fArm"><option value="">Both arms</option><option>naive</option><option>runbook</option></select>
-  <select id="fStatus"><option value="">Any outcome</option><option>diagnosed</option><option>budget_exhausted</option><option>insufficient_evidence</option></select>
+  <select id="fModel" aria-label="Filter by model"><option value="">Both models</option><option value="{SMALL}">qwen3:8b</option><option value="{LARGE}">qwen3:14b</option></select>
+  <select id="fFixture" aria-label="Filter by fixture"><option value="">All fixtures</option><option>real_overlap</option><option>upstream_gap</option><option>missing_manifest</option></select>
+  <select id="fArm" aria-label="Filter by arm"><option value="">Both arms</option><option>naive</option><option>runbook</option></select>
+  <select id="fStatus" aria-label="Filter by outcome"><option value="">Any outcome</option><option>diagnosed</option><option>budget_exhausted</option><option>protocol_failed</option><option>insufficient_evidence</option></select>
   <button id="btnCompare" style="margin-left:8px">Compare naive vs runbook (same fixture)</button>
+  <button id="btnScale">Compare 8B vs 14B (naive)</button>
 </div>
 <div class="scroll"><table>
-<thead><tr><th>Fixture</th><th>Arm</th><th>Run</th><th>Verdict</th><th>Detail</th><th>Turns</th><th>Time</th><th>In tok</th><th>Out tok</th><th>Sentry trace</th></tr></thead>
+<thead><tr><th>Model</th><th>Fixture</th><th>Arm</th><th>Run</th><th>Verdict</th><th>Detail</th><th>Turns</th><th>Time</th><th>In tok</th><th>Out tok</th><th>Sentry trace</th></tr></thead>
 <tbody>{''.join(rows)}</tbody>
 </table></div>
 
 <h2>Method</h2>
-<p class="note">naive arm: original prompt, original duplicate feedback, untouched. runbook arm: diagnosis enum + deterministic evidence rule + anti-loop feedback. Same fixtures, same model, same temperature. real_overlap and upstream_gap are diagnosed only when both status and diagnosis match the evidence; missing_manifest passes only when the agent refuses with insufficient_evidence. Raw data: experiments/naive_fixed/repeat_runs.jsonl in the repo.</p>
+<p class="note">naive arm: original prompt, original duplicate feedback, untouched. runbook arm: diagnosis enum + deterministic evidence rule + anti-loop feedback. Same fixtures, same temperature, same machine. real_overlap and upstream_gap are diagnosed only when both status and diagnosis match the sealed evidence; missing_manifest passes only when the agent refuses with insufficient_evidence. The 14B control runs the naive arm only, since that is the arm the article's claim is about. Raw data: experiments/naive_fixed/repeat_runs.jsonl (8B) and experiments/naive_fixed/scale_runs.jsonl (14B) in the repo.</p>
 </main>
 <script>
 function applyFilter(){{
-  const f=document.getElementById('fFixture').value,a=document.getElementById('fArm').value,st=document.getElementById('fStatus').value;
-  document.querySelectorAll('tbody tr').forEach(tr=>{{
+  const m=document.getElementById('fModel').value,f=document.getElementById('fFixture').value,
+        a=document.getElementById('fArm').value,st=document.getElementById('fStatus').value;
+  document.querySelectorAll('tbody tr[data-fixture]').forEach(tr=>{{
     let ok=true;
+    if(m&&tr.dataset.model!==m)ok=false;
     if(f&&tr.dataset.fixture!==f)ok=false;
     if(a&&tr.dataset.arm!==a)ok=false;
     if(st&&tr.dataset.outcome!==st)ok=false;
     tr.style.display=ok?'':'none';
   }});
 }}
-['fFixture','fArm','fStatus'].forEach(id=>document.getElementById(id).addEventListener('change',applyFilter));
+['fModel','fFixture','fArm','fStatus'].forEach(id=>document.getElementById(id).addEventListener('change',applyFilter));
 document.getElementById('btnCompare').addEventListener('click',()=>{{
-  const f=document.getElementById('fFixture').value||'real_overlap';
-  document.getElementById('fFixture').value=f;
+  document.getElementById('fModel').value='{SMALL}';
+  document.getElementById('fFixture').value=document.getElementById('fFixture').value||'real_overlap';
   document.getElementById('fArm').value='';
+  document.getElementById('fStatus').value='';
+  applyFilter();
+}});
+document.getElementById('btnScale').addEventListener('click',()=>{{
+  document.getElementById('fModel').value='';
+  document.getElementById('fArm').value='naive';
   document.getElementById('fStatus').value='';
   applyFilter();
 }});
 </script>
 </body>
 </html>"""
+
 OUT.parent.mkdir(parents=True, exist_ok=True)
 OUT.write_text(html)
-print("written:", OUT, len(html), "bytes;", len(runs), "runs; naive", naive_total, "/", naive_n, "runbook", rb_total, "/", rb_n)
+print(
+    "written:", OUT, len(html), "bytes;", len(runs), "runs;",
+    "8B naive", naive8_ok, "/", naive8_n,
+    "8B runbook", rb8_ok, "/", rb8_n,
+    "14B naive", naive14_ok, "/", naive14_n,
+    "14B diagnosable", diag14_ok, "/", len(diag14),
+)
