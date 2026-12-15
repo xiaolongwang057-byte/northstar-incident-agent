@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import secrets
 import time
@@ -76,6 +77,165 @@ SAFE_MODEL_PATTERN = re.compile(
 HEX_16 = re.compile(r"[0-9a-f]{16}")
 HEX_32 = re.compile(r"[0-9a-f]{32}")
 
+CAPTURE_MESSAGES_ENV = "NORTHSTAR_CAPTURE_MESSAGES"
+
+MESSAGE_ROLES = frozenset({"user", "assistant", "system", "tool"})
+MESSAGE_PART_TYPES = frozenset(
+    {"text", "reasoning", "tool_call", "tool_call_response"}
+)
+MESSAGE_TEXT_LIMIT = 2000
+MESSAGE_COUNT_LIMIT = 24
+MESSAGE_PART_LIMIT = 8
+MESSAGE_PAYLOAD_LIMIT = 16000
+
+CAPTURE_ATTRIBUTES = frozenset(
+    {
+        "gen_ai.input.messages",
+        "gen_ai.output.messages",
+        "gen_ai.system_instructions",
+        "gen_ai.tool.definitions",
+        "gen_ai.tool.call.arguments",
+        "gen_ai.tool.call.result",
+    }
+)
+
+
+def capture_messages_enabled() -> bool:
+    """Message capture is opt-in; default telemetry stays metadata-only."""
+    return os.getenv(CAPTURE_MESSAGES_ENV, "").strip().lower() in {
+        "1",
+        "true",
+        "yes",
+        "on",
+    }
+
+
+def _safe_text(value: object, limit: int = MESSAGE_TEXT_LIMIT) -> str | None:
+    if not isinstance(value, str):
+        return None
+
+    text = value.strip()
+    if not text:
+        return None
+
+    return text[:limit]
+
+
+def _safe_tool_arguments(value: object) -> str | None:
+    if isinstance(value, str):
+        return value[:MESSAGE_TEXT_LIMIT]
+
+    if isinstance(value, dict):
+        try:
+            return json.dumps(
+                value, ensure_ascii=False, sort_keys=True
+            )[:MESSAGE_TEXT_LIMIT]
+        except (TypeError, ValueError):
+            return None
+
+    return None
+
+
+def _safe_messages(raw: object) -> str | None:
+    """Serialize messages into Sentry's {role, parts} JSON message format.
+
+    Accepts both raw message lists and already-serialized JSON strings so
+    repeated sanitization (finish, to_dict, before_send_span) is idempotent.
+    """
+    if isinstance(raw, str):
+        try:
+            raw = json.loads(raw)
+        except (TypeError, ValueError):
+            return None
+
+    if not isinstance(raw, list) or not raw:
+        return None
+
+    messages: list[dict[str, object]] = []
+
+    for item in raw[:MESSAGE_COUNT_LIMIT]:
+        if not isinstance(item, dict):
+            continue
+
+        role = item.get("role")
+        if role not in MESSAGE_ROLES:
+            continue
+
+        raw_parts = item.get("parts")
+        if raw_parts is None:
+            raw_parts = [{"type": "text", "content": item.get("content")}]
+        if not isinstance(raw_parts, list):
+            continue
+
+        parts: list[dict[str, object]] = []
+
+        for part in raw_parts[:MESSAGE_PART_LIMIT]:
+            if not isinstance(part, dict):
+                continue
+
+            part_type = part.get("type", "text")
+            if part_type not in MESSAGE_PART_TYPES:
+                continue
+
+            if part_type in {"tool_call", "tool_call_response"}:
+                name = part.get("name")
+                if name not in ALLOWED_TOOL_NAMES:
+                    continue
+
+                safe_part: dict[str, object] = {
+                    "type": part_type,
+                    "name": name,
+                }
+                call_id = part.get("id")
+                if isinstance(call_id, str) and re.fullmatch(
+                    r"[A-Za-z0-9_:-]{1,64}", call_id
+                ):
+                    safe_part["id"] = call_id
+
+                if part_type == "tool_call":
+                    arguments = _safe_tool_arguments(part.get("arguments"))
+                    if arguments is not None:
+                        safe_part["arguments"] = arguments
+                else:
+                    content = _safe_text(part.get("content"))
+                    if content is not None:
+                        safe_part["content"] = content
+
+                parts.append(safe_part)
+                continue
+
+            content = _safe_text(part.get("content"))
+            if content is not None:
+                parts.append({"type": part_type, "content": content})
+
+        if parts:
+            messages.append({"role": role, "parts": parts})
+
+    if not messages:
+        return None
+
+    encoded = json.dumps(messages, ensure_ascii=False)
+    if len(encoded) <= MESSAGE_PAYLOAD_LIMIT:
+        return encoded
+
+    # Oversized transcripts keep the task and the final reply only.
+    trimmed = [messages[0]]
+    if len(messages) > 1:
+        trimmed.append(messages[-1])
+
+    for message in trimmed:
+        for part in message["parts"]:
+            content = part.get("content")
+            if isinstance(content, str):
+                part["content"] = content[:500]
+
+    encoded = json.dumps(trimmed, ensure_ascii=False)
+    if len(encoded) <= MESSAGE_PAYLOAD_LIMIT:
+        return encoded
+
+    return None
+
+
 
 def telemetry_model(model: str) -> str:
     # Arbitrary endpoint-controlled or user-controlled identifiers
@@ -94,6 +254,7 @@ def _safe_data(
     op: str,
     model: str,
     provider: str,
+    capture: bool = False,
 ) -> dict[str, object]:
     data = raw if isinstance(raw, dict) else {}
     result: dict[str, object] = {}
@@ -112,6 +273,12 @@ def _safe_data(
 
         if data.get("northstar.result") in TERMINAL_STATES:
             result["northstar.result"] = data["northstar.result"]
+
+        if capture:
+            for key in ("gen_ai.input.messages", "gen_ai.output.messages"):
+                encoded = _safe_messages(data.get(key))
+                if encoded is not None:
+                    result[key] = encoded
 
     elif op == MODEL_OP:
         result["gen_ai.operation.name"] = "chat"
@@ -134,11 +301,49 @@ def _safe_data(
         if type(call_index) is int and 1 <= call_index <= 8:
             result["northstar.call_index"] = call_index
 
+        if capture:
+            for key in ("gen_ai.input.messages", "gen_ai.output.messages"):
+                encoded = _safe_messages(data.get(key))
+                if encoded is not None:
+                    result[key] = encoded
+
+            instructions = _safe_text(data.get("gen_ai.system_instructions"))
+            if instructions is not None:
+                result["gen_ai.system_instructions"] = instructions
+
+            tools = data.get("gen_ai.tool.definitions")
+            if isinstance(tools, list):
+                allowed = [
+                    {
+                        "name": tool.get("name"),
+                        "description": _safe_text(tool.get("description"), 200)
+                        or "",
+                    }
+                    for tool in tools
+                    if isinstance(tool, dict)
+                    and tool.get("name") in ALLOWED_TOOL_NAMES
+                ]
+                if allowed:
+                    result["gen_ai.tool.definitions"] = json.dumps(
+                        allowed, ensure_ascii=False
+                    )
+
     elif op == TOOL_OP:
         result["gen_ai.operation.name"] = "execute_tool"
         tool_name = data.get("gen_ai.tool.name", TOOL_NAME)
         if type(tool_name) is str and tool_name in ALLOWED_TOOL_NAMES:
             result["gen_ai.tool.name"] = tool_name
+
+        if capture:
+            arguments = _safe_tool_arguments(
+                data.get("gen_ai.tool.call.arguments")
+            )
+            if arguments is not None:
+                result["gen_ai.tool.call.arguments"] = arguments
+
+            tool_result = _safe_text(data.get("gen_ai.tool.call.result"))
+            if tool_result is not None:
+                result["gen_ai.tool.call.result"] = tool_result
 
     error_code = data.get("northstar.error_code")
     if error_code in ERROR_CODES:
@@ -282,7 +487,7 @@ def make_transaction_filter(model: str, provider: str):
     return before_send_transaction
 
 
-def make_span_filter(model: str, provider: str):
+def make_span_filter(model: str, provider: str, capture: bool = False):
     """Allowlist sanitizer for SDK 3.x (before_send_span, SpanJSON dict)."""
 
     def before_send_span(span_json, hint):
@@ -304,7 +509,7 @@ def make_span_filter(model: str, provider: str):
             else:
                 return span_json
 
-            keep = _safe_data(attrs, op, model, provider)
+            keep = _safe_data(attrs, op, model, provider, capture=capture)
             keep["sentry.op"] = op
             return {"name": name, "attributes": keep}
         except Exception:
@@ -334,7 +539,9 @@ def init_sentry(
         "send_client_reports": False,
         "enable_backpressure_handling": False,
         "before_send": lambda event, hint: None,
-        "before_send_span": make_span_filter(model, provider),
+        "before_send_span": make_span_filter(
+            model, provider, capture=capture_messages_enabled()
+        ),
     }
 
     if transport is not None:
@@ -357,6 +564,17 @@ class SpanRecord:
     status: str = "ok"
     elapsed_ms: float = 0.0
     sdk_span: Any = field(default=None, repr=False)
+    capture: bool = False
+
+    def capture_attribute(self, key: str, value: object) -> None:
+        """Record message content only when capture was explicitly enabled."""
+        if key not in CAPTURE_ATTRIBUTES:
+            raise ValueError("Invalid capture attribute")
+
+        if not self.capture:
+            return
+
+        self.data[key] = value
 
     def error(self, code: str) -> None:
         if code not in ERROR_CODES:
@@ -404,7 +622,7 @@ class SpanRecord:
         self.data["northstar.duration_ms"] = elapsed_ns // 1_000_000
 
         self.data = _safe_data(
-            self.data, self.op, self.model, self.provider
+            self.data, self.op, self.model, self.provider, capture=self.capture
         )
 
         if self.sdk_span is not None:
@@ -437,7 +655,7 @@ class SpanRecord:
             "status": self.status,
             "duration_ms": self.elapsed_ms,
             "data": _safe_data(
-                self.data, self.op, self.model, self.provider
+                self.data, self.op, self.model, self.provider, capture=self.capture
             ),
         }
 
@@ -450,7 +668,13 @@ class Trace:
         mock: bool,
         sentry_enabled: bool,
         conversation_id: str | None = None,
+        capture_messages: bool | None = None,
     ) -> None:
+        self.capture_messages = (
+            capture_messages_enabled()
+            if capture_messages is None
+            else bool(capture_messages)
+        )
         self.model = telemetry_model(model)
         self.conversation_id = (
             conversation_id
@@ -494,6 +718,7 @@ class Trace:
             model=self.model,
             provider=self.provider,
             sdk_span=sdk_root,
+            capture=self.capture_messages,
         )
 
         self.root.data["gen_ai.conversation.id"] = self.conversation_id
@@ -537,6 +762,7 @@ class Trace:
             model=self.model,
             provider=self.provider,
             sdk_span=sdk_child,
+            capture=self.capture_messages,
         )
 
         if call_index is not None:

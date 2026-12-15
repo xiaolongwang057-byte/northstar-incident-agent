@@ -29,6 +29,22 @@ class TracedModel:
         self._calls += 1
 
         with self._trace.model_span(self._calls) as span:
+            span.capture_attribute(
+                "gen_ai.input.messages",
+                messages,
+            )
+            span.capture_attribute(
+                "gen_ai.system_instructions",
+                next(
+                    (
+                        message.get("content", "")
+                        for message in messages
+                        if message.get("role") == "system"
+                    ),
+                    "",
+                ),
+            )
+
             try:
                 completion = await self._model.complete(
                     messages,
@@ -40,6 +56,18 @@ class TracedModel:
             except Exception:
                 span.error("model_error")
                 raise
+
+            span.capture_attribute(
+                "gen_ai.output.messages",
+                [
+                    {
+                        "role": "assistant",
+                        "parts": [
+                            {"type": "text", "content": completion.content}
+                        ],
+                    }
+                ],
+            )
 
             try:
                 span.usage(completion.usage)
@@ -66,6 +94,27 @@ async def run_traced_investigation(
 
     traced_model = TracedModel(model, trace)
 
+    trace.root.capture_attribute(
+        "gen_ai.input.messages",
+        [
+            {
+                "role": "user",
+                "parts": [
+                    {
+                        "type": "text",
+                        "content": (
+                            "Investigate the incident in fixture "
+                            f"'{Path(fixture_dir).name}' "
+                            f"(arm={'runbook' if runbook else 'naive'}). "
+                            "Name the root cause only when the evidence "
+                            "supports it; otherwise refuse."
+                        ),
+                    }
+                ],
+            }
+        ],
+    )
+
     with trace_scope(trace):
         try:
             result = await investigation.investigate(
@@ -80,6 +129,26 @@ async def run_traced_investigation(
         except Exception:
             trace.finish("protocol_failed")
             raise
+
+        trace.root.capture_attribute(
+            "gen_ai.output.messages",
+            [
+                {
+                    "role": "assistant",
+                    "parts": [
+                        {
+                            "type": "text",
+                            "content": (
+                                f"status={result.status}; "
+                                f"diagnosis={result.diagnosis or 'refused'}; "
+                                f"turns={result.turns}; "
+                                f"tool_calls={result.tool_calls}"
+                            ),
+                        }
+                    ],
+                }
+            ],
+        )
 
         trace.finish(result.status)
 

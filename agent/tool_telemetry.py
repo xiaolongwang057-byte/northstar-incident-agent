@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from contextlib import contextmanager
 from contextvars import ContextVar
 from functools import wraps
@@ -41,8 +42,22 @@ def trace_tool(function: Callable[P, R]) -> Callable[P, R]:
             return function(*args, **kwargs)
 
         with trace.tool_span(tool_name) as span:
+            span.capture_attribute(
+                "gen_ai.tool.call.arguments",
+                kwargs if kwargs else (list(args) if args else {}),
+            )
+
             try:
-                return function(*args, **kwargs)
+                result = function(*args, **kwargs)
+                if isinstance(result, str):
+                    payload = result
+                else:
+                    try:
+                        payload = json.dumps(result, default=str)
+                    except (TypeError, ValueError):
+                        payload = str(result)
+                span.capture_attribute("gen_ai.tool.call.result", payload)
+                return result
             except TimeoutError:
                 span.error("tool_timeout")
                 raise
