@@ -14,8 +14,10 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 OUT = ROOT / "docs" / "eval" / "index.html"
-# Public trace links must use the /explore/ prefix; /traces/trace/ 404s.
-ORG = "https://8878561e63cc.sentry.io/explore/traces/trace/"
+# Each row links to a static export of its span tree, so the numbers can be
+# checked without Sentry access. The Sentry UI link needs org access.
+TRACE_DIR = "traces/"
+SENTRY_UI = "https://8878561e63cc.sentry.io/explore/traces/trace/"
 REPO = "https://github.com/xiaolongwang057-byte/northstar-incident-agent"
 DEV = "https://dev.to/xiaolong_208ee1253b5cbd6d_51/i-traced-my-llm-incident-agent-with-sentry-the-fix-was-not-a-bigger-model-5cfe"
 YOUTUBE = "https://youtu.be/tntBFe6MiL8"
@@ -91,7 +93,9 @@ for r in sorted(runs, key=lambda x: (x["model"], x["fixture"], x["arm"], x["run"
         else r.get("diagnosis") or r["status"]
     )
     trace = (
-        f'<a href="{ORG}{r["trace_id"]}/" target="_blank" rel="noopener noreferrer">{r["trace_id"][:8]}</a>'
+        f'<a href="{TRACE_DIR}{r["trace_id"]}.html">{r["trace_id"][:8]}</a>'
+        f' <a class="ui" href="{SENTRY_UI}{r["trace_id"]}/" target="_blank" rel="noopener noreferrer"'
+        f' title="same trace in the Sentry UI (requires access to this org)">Sentry</a>'
         if r.get("trace_id") else "—"
     )
     rows.append(
@@ -133,6 +137,7 @@ h1 {{ font-size:26px; margin:0 0 6px; }}
 h2 {{ font-size:19px; margin:36px 0 12px; color:var(--accent); }}
 .sub {{ color:var(--muted); margin:0 0 20px; }}
 a {{ color:var(--accent); }}
+a.ui {{ font-size:11px; opacity:.7; }}
 .cards {{ display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:14px; margin:22px 0; }}
 .card {{ background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:16px 18px; }}
 .card .big {{ font-size:30px; font-weight:700; }}
@@ -157,7 +162,7 @@ button:hover {{ border-color:var(--accent); }}
 <body>
 <main>
 <h1>NorthStar Incident Agent — Public Eval Results</h1>
-<p class="sub">Local Ollama, temperature 0 · {len(runs)} traced investigations · qwen3:8b (naive + runbook, 60 runs) and qwen3:14b (naive only, 30 runs) · every row links to its real Sentry trace</p>
+<p class="sub">Local Ollama, temperature 0 · {len(runs)} traced investigations · qwen3:8b (naive + runbook, 60 runs) and qwen3:14b (naive only, 30 runs) · every row links to a static export of its Sentry span tree, no login needed</p>
 <p><a href="{REPO}" target="_blank" rel="noopener noreferrer">GitHub repo</a> · <a href="{DEV}" target="_blank" rel="noopener noreferrer">DEV article</a> · <a href="{YOUTUBE}" target="_blank" rel="noopener noreferrer">demo video</a></p>
 
 <div class="cards">
@@ -168,7 +173,7 @@ button:hover {{ border-color:var(--accent); }}
 </div>
 
 <h2>The scale control: 8B vs 14B, same naive arm</h2>
-<p class="note">Both models invent the same non-existent diagnosis, <code>snapshot_universe_mismatch</code>. The 8B loops until the turn budget runs out (budget_exhausted); the 14B makes its three tool calls and submits an invented diagnosis on the first try — no retries, no loop (protocol_failed). Median wall time on 14B naive: real_overlap 39.2s, upstream_gap 37.55s (means 46.7s / 40.2s — one 96.3s outlier pulls the mean up). Median input tokens on real_overlap: 2,452 (14B naive) vs 5,200 (8B naive). On upstream_gap, after rejection, the 14B swaps to collection_missing — a real manifest field, but not a legal diagnosis. Raw transcripts: experiments/naive_fixed/diag_raw.txt — two diagnostic runs outside this dataset (8B real_overlap 8085d9074b402db4d409b6f32ca374bd, 14B upstream_gap a79cb4e55f42355f582a1b53d5b496f4); per-run numbers: scale_14b_summary.json.</p>
+<p class="note">Both models invent the same non-existent diagnosis, <code>snapshot_universe_mismatch</code>. The 8B loops until the turn budget runs out (budget_exhausted); the 14B makes its three tool calls and submits an invented diagnosis on the first try — no retries, no loop (protocol_failed). Median wall time on 14B naive: real_overlap 39.2s, upstream_gap 37.55s (means 46.7s / 40.2s — one 96.3s outlier pulls the mean up). Median input tokens on real_overlap: 2,452 (14B naive) vs 5,200 (8B naive). On upstream_gap, after rejection, the 14B swaps to collection_missing — a real manifest field, but not a legal diagnosis. Raw transcripts: experiments/naive_fixed/diag_raw.txt — the same two runs as traces 935b16dba5e74591a4e56afd59dbd858 (8B real_overlap) and 95e71403daf2425c828fc33282d664ac (14B upstream_gap); every chat span in those two traces carries the per-turn input/output tokens printed in the dump. Per-run numbers: scale_14b_summary.json.</p>
 
 <h2>Per-fixture statistics (median, with full range)</h2>
 <div class="scroll"><table>
@@ -191,7 +196,7 @@ button:hover {{ border-color:var(--accent); }}
 </table></div>
 
 <h2>Method</h2>
-<p class="note">naive arm: original prompt, original duplicate feedback, untouched. runbook arm: diagnosis enum + deterministic evidence rule + anti-loop feedback. Same fixtures, same temperature, same machine. real_overlap and upstream_gap are diagnosed only when both status and diagnosis match the sealed evidence; missing_manifest passes only when the agent refuses with insufficient_evidence. The 14B control runs the naive arm only, since that is the arm the article's claim is about. Raw data: experiments/naive_fixed/repeat_runs.jsonl (8B) and experiments/naive_fixed/scale_runs.jsonl (14B) in the repo. Excluded: three Conversations plumbing checks that used the deterministic mock policy in demo_traced.py (provider=mock, token source mock_regex_v1) — they are not in this dataset and are not linked here.</p>
+<p class="note">naive arm: original prompt, original duplicate feedback, untouched. runbook arm: diagnosis enum + deterministic evidence rule + anti-loop feedback. Same fixtures, same temperature, same machine. real_overlap and upstream_gap are diagnosed only when both status and diagnosis match the sealed evidence; missing_manifest passes only when the agent refuses with insufficient_evidence. The 14B control runs the naive arm only, since that is the arm the article's claim is about. Raw data: experiments/naive_fixed/repeat_runs.jsonl (8B) and experiments/naive_fixed/scale_runs.jsonl (14B) in the repo. Excluded: three Conversations plumbing checks that used the deterministic mock policy in demo_traced.py (gen_ai.provider.name=mock) — they are not in this dataset and are not linked here; the northstar.token_source tag on them is redacted by Sentry's sensitive-key scrubber, so filter on the provider instead. Every trace id in the table above opens a static span export written by experiments/naive_fixed/export_spans.py, so each number on this page can be checked without access to the Sentry org.</p>
 </main>
 <script>
 function applyFilter(){{
