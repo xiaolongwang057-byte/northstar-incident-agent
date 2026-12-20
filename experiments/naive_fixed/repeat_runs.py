@@ -1,6 +1,7 @@
 import asyncio, json, sys, time
 from pathlib import Path
-sys.path.insert(0, "/home/ubuntu/northstar-incident-agent")
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
 import sentry_sdk
 from dotenv import load_dotenv
 from agent.config import Settings
@@ -9,7 +10,6 @@ from agent import investigation as inv
 from agent.traced_investigation import run_traced_investigation
 from agent.telemetry import init_sentry, telemetry_model
 
-ROOT = Path("/home/ubuntu/northstar-incident-agent")
 FIXTURES = ["real_overlap", "upstream_gap", "missing_manifest"]
 REPEATS = 10
 
