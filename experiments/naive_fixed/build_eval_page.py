@@ -4,6 +4,8 @@
 Inputs (same directory):
   repeat_runs.jsonl   qwen3:8b, naive + runbook arms, 60 runs
   scale_runs.jsonl    qwen3:14b, naive arm only, 30 runs (scale control)
+  ../alert_drill/drill_runs.jsonl   concurrency-drill runs (optional)
+  extra_traces.json                 traces cited in the post with no JSONL row
 
 Run from anywhere: paths are resolved relative to this file.
 """
@@ -25,6 +27,8 @@ EXPECTED = {"real_overlap": "overlap_collection", "upstream_gap": "upstream_coll
 FIXTURES = ["real_overlap", "upstream_gap", "missing_manifest"]
 SMALL = "qwen3:8b"
 LARGE = "qwen3:14b"
+DRILL = HERE.parent / "alert_drill" / "drill_runs.jsonl"
+EXTRA = HERE / "extra_traces.json"
 
 
 def load(name, default_model):
@@ -41,6 +45,36 @@ def load(name, default_model):
 
 
 runs = load("repeat_runs.jsonl", SMALL) + load("scale_runs.jsonl", LARGE)
+
+
+def cited():
+    """Traces the post links that are not part of the 90-run dataset."""
+    out = []
+    if DRILL.exists():
+        for line in DRILL.read_text().splitlines():
+            if line.strip():
+                row = json.loads(line)
+                out.append(
+                    {
+                        "what": f"Concurrency drill, run #{row.get('idx')}",
+                        "trace_id": row["trace_id"],
+                        "turns": row.get("turns", "—"),
+                        "secs": row.get("secs"),
+                        "note": row.get("status", ""),
+                    }
+                )
+    if EXTRA.exists():
+        for row in json.loads(EXTRA.read_text()):
+            out.append(
+                {
+                    "what": row.get("label", "extra trace"),
+                    "trace_id": row["trace_id"],
+                    "turns": "—",
+                    "secs": None,
+                    "note": "no JSONL row",
+                }
+            )
+    return out
 
 
 def correct(r):
@@ -122,6 +156,19 @@ for model in (SMALL, LARGE):
                 f'<td>{s["secs"]}</td><td>{s["toks"]}</td></tr>'
             )
 
+cited_rows = []
+for r in cited():
+    link = (
+        f'<a href="{TRACE_DIR}{r["trace_id"]}.html">{r["trace_id"][:8]}</a>'
+        f' <a class="ui" href="{SENTRY_UI}{r["trace_id"]}/" target="_blank" rel="noopener noreferrer"'
+        f' title="same trace in the Sentry UI (requires access to this org)">Sentry</a>'
+    )
+    secs = f'{r["secs"]}s' if r["secs"] is not None else "—"
+    cited_rows.append(
+        f'<tr><td>{r["what"]}</td><td>{link}</td><td>{r["turns"]}</td>'
+        f'<td>{secs}</td><td>{r["note"]}</td></tr>'
+    )
+
 html = f"""<!doctype html>
 <html lang="en">
 <head>
@@ -193,6 +240,13 @@ button:hover {{ border-color:var(--accent); }}
 <div class="scroll"><table>
 <thead><tr><th>Model</th><th>Fixture</th><th>Arm</th><th>Run</th><th>Verdict</th><th>Detail</th><th>Turns</th><th>Time</th><th>In tok</th><th>Out tok</th><th>Sentry trace</th></tr></thead>
 <tbody>{''.join(rows)}</tbody>
+</table></div>
+
+<h2>Traces cited in the post that are outside the 90-run dataset</h2>
+<p class="note">The concurrency drill behind the alert section and the Conversations seeding run in Postscript 2 are not part of the dataset above, but they are exported the same way, so the ids in the article open without a login too. The post cites the four drill runs at 161.0s / 164.2s / 153.4s / 157.2s; the earlier 132.2s / 125.0s / 135.9s / 128.4s batch is listed for completeness. The seeding run has no JSONL row, so its page reports what the spans say instead of reconciling against a log line.</p>
+<div class="scroll"><table>
+<thead><tr><th>What</th><th>Sentry trace</th><th>Turns</th><th>Wall time</th><th>Outcome</th></tr></thead>
+<tbody>{''.join(cited_rows)}</tbody>
 </table></div>
 
 <h2>Method</h2>

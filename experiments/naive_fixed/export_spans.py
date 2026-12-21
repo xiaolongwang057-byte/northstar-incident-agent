@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Export every dataset trace's span tree from Sentry into a static HTML page.
+"""Export every cited trace's span tree from Sentry into a static HTML page.
 
 Why this exists: the Sentry UI links need access to the org, so a reader
 without it cannot open a single trace. These pages carry the same span rows
@@ -7,9 +7,11 @@ without it cannot open a single trace. These pages carry the same span rows
 Sentry API, so turns, token sums, tool kinds and root duration can be checked
 against the JSONL row without a login.
 
-Inputs (same directory):
-  repeat_runs.jsonl   qwen3:8b, naive + runbook arms, 60 runs
-  scale_runs.jsonl    qwen3:14b, naive arm only, 30 runs
+Inputs:
+  repeat_runs.jsonl                 qwen3:8b, naive + runbook arms, 60 runs
+  scale_runs.jsonl                  qwen3:14b, naive arm only, 30 runs
+  ../alert_drill/drill_runs.jsonl   concurrency-drill runs (optional)
+  extra_traces.json                 traces cited in the post with no JSONL row
 
 Output:
   docs/eval/traces/<trace_id>.html   one self-contained page per trace
@@ -33,6 +35,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 OUT_DIR = ROOT / "docs" / "eval" / "traces"
+DRILL = HERE.parent / "alert_drill" / "drill_runs.jsonl"
+EXTRA = HERE / "extra_traces.json"
 
 ORG = os.environ.get("SENTRY_ORG", "8878561e63cc")
 TOKEN = os.environ.get("SENTRY_AUTH_TOKEN", "")
@@ -49,11 +53,9 @@ FIELDS = [
     "gen_ai.usage.output_tokens",
     "gen_ai.request.model",
     "gen_ai.provider.name",
+    "gen_ai.conversation.id",
 ]
-EXPECTED = {
-    "real_overlap": "overlap_collection",
-    "upstream_gap": "upstream_collection_gap",
-}
+RECORDED_FIELDS = ("turns", "input_tokens", "output_tokens", "tool_calls", "secs")
 
 
 def load(name, default_model):
@@ -67,6 +69,26 @@ def load(name, default_model):
             row.setdefault("model", default_model)
             rows.append(row)
     return rows
+
+
+def load_drill():
+    rows = []
+    if not DRILL.exists():
+        return rows
+    for line in DRILL.read_text().splitlines():
+        if not line.strip():
+            continue
+        row = json.loads(line)
+        row["arm"] = "naive, concurrency drill"
+        row["run"] = row.get("idx")
+        rows.append(row)
+    return rows
+
+
+def load_extra():
+    if not EXTRA.exists():
+        return []
+    return json.loads(EXTRA.read_text())
 
 
 def fetch_spans(trace_id):
@@ -89,9 +111,7 @@ def fetch_spans(trace_id):
     )
     with urllib.request.urlopen(request, timeout=60) as response:
         payload = json.load(response)
-    spans = payload.get("data", [])
-    spans.sort(key=lambda s: s.get("timestamp") or "")
-    return spans
+    return payload.get("data", [])
 
 
 def summarise(spans):
@@ -119,6 +139,10 @@ def summarise(spans):
             (s.get("gen_ai.provider.name") for s in chat if s.get("gen_ai.provider.name")),
             "—",
         ),
+        "conversation": next(
+            (s.get("gen_ai.conversation.id") for s in spans if s.get("gen_ai.conversation.id")),
+            None,
+        ),
     }
 
 
@@ -126,8 +150,9 @@ def check(label, observed, recorded, tolerance=None):
     if recorded is None:
         return f"<tr><td>{label}</td><td>{observed}</td><td>—</td><td>—</td></tr>"
     if tolerance is not None:
-        ok = abs(float(observed) - float(recorded)) <= tolerance
-        mark = f"✓ (Δ {abs(float(observed) - float(recorded)):.2f}s)" if ok else "✗"
+        delta = abs(float(observed) - float(recorded))
+        ok = delta <= tolerance
+        mark = f"✓ (Δ {delta:.2f}s)" if ok else "✗"
     else:
         ok = str(observed) == str(recorded)
         mark = "✓" if ok else "✗"
@@ -147,7 +172,8 @@ body {{ margin:0; padding:24px; background:#12141a; color:#e6e8ee;
   font:14px/1.55 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }}
 main {{ max-width:1080px; margin:0 auto; }}
 h1 {{ font-size:20px; margin:0 0 4px; }}
-.sub {{ color:#9aa3b2; margin:0 0 16px; }}
+h2 {{ font-size:16px; margin:24px 0 8px; }}
+.sub {{ color:#9aa3b2; margin:0 0 6px; }}
 a {{ color:#7aa2ff; }}
 code {{ background:#1b1f29; padding:1px 5px; border-radius:4px; }}
 table {{ width:100%; border-collapse:collapse; margin:12px 0 24px; }}
@@ -159,27 +185,41 @@ td.num {{ text-align:right; font-variant-numeric:tabular-nums; }}
   border-radius:0 8px 8px 0; color:#b6bfce; }}
 </style></head><body><main>
 <h1>Trace <code>{trace_id}</code></h1>
-<p class="sub">{model} · {fixture} · {arm} arm · run #{run} · {status}{diagnosis}</p>
-<p class="sub">{n_spans} spans · provider {provider} · tools: {tools}</p>
-<p><a href="../index.html">← all 90 runs</a> · <a href="{sentry_ui}" target="_blank" rel="noopener noreferrer">open in Sentry (requires org access)</a></p>
-<h2>Checks against the JSONL row</h2>
+<p class="sub">{headline}</p>
+<p class="sub">{n_spans} spans · provider {provider} · tools: {tools}{conversation}</p>
+<p><a href="../index.html">← eval page</a> · <a href="{sentry_ui}" target="_blank" rel="noopener noreferrer">open in Sentry (requires org access)</a></p>
+<h2>{checks_title}</h2>
 <table><thead><tr><th>What</th><th>From the spans</th><th>From the JSONL row</th><th></th></tr></thead>
 <tbody>{checks}</tbody></table>
-<p class="note">Spans pulled from the Sentry API (dataset=spans, window {start} → {end}).
-Turn count is the number of <code>gen_ai.chat</code> spans; tool kinds are the distinct
-<code>gen_ai.execute_tool</code> descriptions; input/output tokens are summed over chat spans;
-root duration is the longest <code>gen_ai.invoke_agent</code> span. Wall time in the JSONL is
-measured by the harness, so it can differ from the root span by a few tenths of a second.</p>
-<h2>Every span, in timestamp order</h2>
+<p class="note">{checks_note}</p>
+<h2>Every span the API returned</h2>
 <table><thead><tr><th>#</th><th>op</th><th>description</th><th class="num">duration (ms)</th>
 <th class="num">in</th><th class="num">out</th><th>timestamp</th></tr></thead>
 <tbody>{span_rows}</tbody></table>
-<p class="sub">Raw data: experiments/naive_fixed/{source} · generated by experiments/naive_fixed/export_spans.py</p>
+<p class="sub">Source: {source} · generated by experiments/naive_fixed/export_spans.py</p>
 </main></body></html>
 """
 
 
+def headline(row, summary):
+    parts = [summary["model"]]
+    if row.get("fixture"):
+        parts.append(row["fixture"])
+    if row.get("arm"):
+        parts.append(f"{row['arm']} arm" if "drill" not in row["arm"] else row["arm"])
+    if row.get("run") is not None:
+        parts.append(f"run #{row['run']}")
+    if row.get("status"):
+        parts.append(row["status"])
+    if row.get("diagnosis"):
+        parts.append(row["diagnosis"])
+    if row.get("label"):
+        parts.append(row["label"])
+    return " · ".join(str(p) for p in parts)
+
+
 def render(row, spans, summary, source):
+    has_recorded = any(row.get(f) is not None for f in RECORDED_FIELDS)
     checks = "".join(
         [
             check("turns (chat spans)", summary["n_chat"], row.get("turns")),
@@ -211,39 +251,70 @@ def render(row, spans, summary, source):
             f'<td>{html.escape(str(span.get("timestamp") or ""))}</td>'
             "</tr>"
         )
-    diagnosis = f" · {row['diagnosis']}" if row.get("diagnosis") else ""
+    if has_recorded:
+        checks_title = "Checks against the JSONL row"
+        checks_note = (
+            "Spans pulled from the Sentry API (dataset=spans, window "
+            f"{START} → {END}). Turn count is the number of "
+            "<code>gen_ai.chat</code> spans; tool kinds are the distinct "
+            "<code>gen_ai.execute_tool</code> descriptions; input/output tokens are "
+            "summed over chat spans; root duration is the longest "
+            "<code>gen_ai.invoke_agent</code> span. Wall time in the JSONL is measured "
+            "by the harness, so it can differ from the root span by a few tenths of a "
+            "second."
+        )
+    else:
+        checks_title = "What the spans say"
+        checks_note = (
+            "No JSONL row exists for this trace, so there is nothing to reconcile "
+            "against — the middle column is what the spans themselves report. Spans "
+            f"pulled from the Sentry API (dataset=spans, window {START} → {END})."
+        )
+    conversation = (
+        f' · conversation <code>{summary["conversation"]}</code>'
+        if summary.get("conversation")
+        else ""
+    )
     return PAGE.format(
         short=row["trace_id"][:8],
         trace_id=row["trace_id"],
-        model=summary["model"],
+        headline=headline(row, summary),
         n_spans=summary["n_spans"],
         provider=summary["provider"],
         tools=", ".join(summary["tool_names"]) or "—",
-        fixture=row["fixture"],
-        arm=row["arm"],
-        run=row["run"],
-        status=row.get("status", "—"),
-        diagnosis=diagnosis,
+        conversation=conversation,
         sentry_ui=f"{SENTRY_UI}{row['trace_id']}/",
+        checks_title=checks_title,
         checks=checks,
-        start=START,
-        end=END,
+        checks_note=checks_note,
         span_rows="".join(span_rows),
         source=source,
     )
+
+
+def collect():
+    runs = load("repeat_runs.jsonl", "qwen3:8b")
+    pairs = [(row, "experiments/naive_fixed/repeat_runs.jsonl") for row in runs]
+    pairs += [
+        (row, "experiments/naive_fixed/scale_runs.jsonl")
+        for row in load("scale_runs.jsonl", "qwen3:14b")
+    ]
+    pairs += [
+        (row, "experiments/alert_drill/drill_runs.jsonl") for row in load_drill()
+    ]
+    pairs += [
+        (row, row.get("source", "experiments/naive_fixed/extra_traces.json"))
+        for row in load_extra()
+    ]
+    return pairs
 
 
 def main():
     if not TOKEN:
         raise SystemExit("SENTRY_AUTH_TOKEN is required (org:read + project:read)")
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    runs = load("repeat_runs.jsonl", "qwen3:8b")
-    sources = ["repeat_runs.jsonl"] * len(runs)
-    scale = load("scale_runs.jsonl", "qwen3:14b")
-    runs += scale
-    sources += ["scale_runs.jsonl"] * len(scale)
     written = skipped = failed = 0
-    for row, source in zip(runs, sources):
+    for row, source in collect():
         trace_id = row.get("trace_id")
         if not trace_id:
             skipped += 1
@@ -259,6 +330,7 @@ def main():
             print(f"no spans for {trace_id}", flush=True)
             failed += 1
             continue
+        spans.sort(key=lambda s: s.get("timestamp") or "")
         target.write_text(render(row, spans, summarise(spans), source))
         written += 1
         time.sleep(0.2)

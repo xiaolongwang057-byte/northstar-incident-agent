@@ -1,0 +1,7 @@
+[
+  {
+    "trace_id": "7502f74ea39b4ad6a9a1eb5572089aff",
+    "label": "Conversations seeding run, message capture on",
+    "source": "experiments/naive_fixed/seed_conversations.py (prints its trace id, writes no JSONL row)"
+  }
+]
